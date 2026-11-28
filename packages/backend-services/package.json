@@ -36,7 +36,7 @@
     "@agent-router/backend-data": "workspace:*",
     "@agent-router/backend-runtime": "workspace:*",
     "@agent-router/shared": "workspace:*",
-    "jose": "6.2.17",
+    "jose": "6.2.18",
     "@rexezuge/d1": "1.9.4",
     "@rexezuge/errors": "1.9.4",
     "@rexezuge/shared": "1.9.4",
