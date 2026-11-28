@@ -43,7 +43,7 @@
     "@agent-router/provider-clients": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "26.6.6",
+    "@types/node": "26.6.10",
     "typescript": "6.0.3"
   }
 }
