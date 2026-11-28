@@ -12,7 +12,7 @@
     "@agent-router/backend-services": "workspace:*",
     "@agent-router/background": "workspace:*",
     "@agent-router/shared": "workspace:*",
-    "chanfana": "3.5.0",
+    "chanfana": "3.7.0",
     "hono": "4.13.19",
     "zod": "4.6.7",
     "@rexezuge/errors": "1.9.4",
