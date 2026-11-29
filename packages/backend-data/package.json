@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "@agent-router/shared": "workspace:*",
-    "@rexezuge/d1": "1.9.4",
-    "@rexezuge/errors": "1.9.4"
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "5.20261125.1",

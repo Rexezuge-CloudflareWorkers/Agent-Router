@@ -15,8 +15,8 @@
     "chanfana": "3.7.0",
     "hono": "4.13.22",
     "zod": "4.6.7",
-    "@rexezuge/errors": "1.9.4",
-    "@rexezuge/runtime": "1.9.4"
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/runtime": "catalog:"
   },
   "devDependencies": {
     "@types/node": "26.6.10",

@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@agent-router/shared": "workspace:*",
-    "@rexezuge/errors": "1.9.4"
+    "@rexezuge/errors": "catalog:"
   },
   "devDependencies": {
     "@types/node": "26.6.10",

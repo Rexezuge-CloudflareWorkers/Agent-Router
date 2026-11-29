@@ -37,9 +37,9 @@
     "@agent-router/backend-runtime": "workspace:*",
     "@agent-router/shared": "workspace:*",
     "jose": "6.2.18",
-    "@rexezuge/d1": "1.9.4",
-    "@rexezuge/errors": "1.9.4",
-    "@rexezuge/shared": "1.9.4",
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/shared": "catalog:",
     "@agent-router/provider-clients": "workspace:*"
   },
   "devDependencies": {
