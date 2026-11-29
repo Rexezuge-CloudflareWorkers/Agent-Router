@@ -1,8 +1,10 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Compass } from 'lucide-react';
+import { CloudOff, Compass } from 'lucide-react';
 import type { CurrentUser } from '../../types';
+import type { SessionStatus } from '../../lib/session';
+import { Button } from '../ui/Button';
 import Unauthorized from './Unauthorized';
 import { AppPage, PageHeader } from './AppPage';
 import { LoadingSpinner, EmptyState } from './PageState';
@@ -20,7 +22,8 @@ const UsageView = lazy(() => import('../../views/UsageView').then((module) => ({
 interface SpaViewRouterProps {
   user: CurrentUser | null;
   setUser: (user: CurrentUser) => void;
-  authorized: boolean | null;
+  sessionStatus: SessionStatus;
+  onRetrySession: () => void;
   showNotice: (type: 'success' | 'error', text: string) => void;
   defaultOwner: string;
   language: string;
@@ -37,13 +40,40 @@ function gated(user: CurrentUser | null, element: React.ReactNode): React.JSX.El
   );
 }
 
-function SpaViewRouter({ user, setUser, authorized, showNotice, language, onLanguageChange, languageDisabled }: SpaViewRouterProps) {
+function SpaViewRouter({
+  user,
+  setUser,
+  sessionStatus,
+  onRetrySession,
+  showNotice,
+  language,
+  onLanguageChange,
+  languageDisabled,
+}: SpaViewRouterProps) {
   const { t } = useTranslation();
-  if (authorized === null) {
+  if (sessionStatus === 'loading') {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--color-accent)] border-t-transparent" />
       </div>
+    );
+  }
+  if (sessionStatus === 'error') {
+    return (
+      <AppPage>
+        <div role="alert">
+          <EmptyState
+            icon={<CloudOff className="h-5 w-5" />}
+            title={t('errors.sessionLoadFailedTitle', 'Unable To Load Your Account')}
+            message={t('errors.sessionLoadFailed', 'We could not check your session. Please try again.')}
+            action={
+              <Button variant="primary" size="md" onClick={onRetrySession}>
+                {t('errors.retry', 'Retry')}
+              </Button>
+            }
+          />
+        </div>
+      </AppPage>
     );
   }
   return (

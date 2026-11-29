@@ -323,6 +323,9 @@
     "pageNotFound": "Page not found",
     "pageNotFoundDescription": "The page you requested does not exist.",
     "languageLoadFailed": "Unable to load language.",
-    "languageSaveFailed": "Unable to save language."
+    "languageSaveFailed": "Unable to save language.",
+    "sessionLoadFailedTitle": "Unable To Load Your Account",
+    "sessionLoadFailed": "We could not check your session. Please try again.",
+    "retry": "Retry"
   }
 }
