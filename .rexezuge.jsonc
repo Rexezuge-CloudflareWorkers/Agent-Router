@@ -1,0 +1,42 @@
+{
+  "$schema": "./node_modules/@rexezuge/tooling/schema/manifest.schema.json",
+  "name": "agent-router",
+  "scope": "@agent-router",
+  "features": {
+    // The SPA is embedded in the API worker as assets and also deployed to Pages, which proxies to the worker.
+    "web": { "pages": true, "spaShell": true, "pagesProject": "agent-router-web" },
+    "d1": { "binding": "DB", "database": "agent-router-db", "migrationsDir": "migrations" },
+    "background": true,
+    "backupD1": true,
+    // The cron Durable Object and the per-gateway-key proxy Durable Object.
+    "durableObjects": ["CronTasksWorker", "ProxyGateway"],
+  },
+  "layers": [
+    { "name": "shared", "dir": "packages/shared", "mayImport": [] },
+    { "name": "backend-runtime", "dir": "packages/backend-runtime", "mayImport": [] },
+    { "name": "backend-data", "dir": "packages/backend-data", "mayImport": ["shared"] },
+    { "name": "provider-clients", "dir": "packages/provider-clients", "mayImport": ["shared"] },
+    {
+      "name": "backend-services",
+      "dir": "packages/backend-services",
+      "mayImport": ["shared", "backend-runtime", "backend-data", "provider-clients"],
+    },
+    { "name": "background", "dir": "apps/background", "mayImport": ["shared", "backend-runtime", "backend-services"] },
+    // The API reaches DAOs and raw upstream clients only through backend-services, resolved off the request scope.
+    // Type-only imports of them are allowed for route shapes.
+    {
+      "name": "api",
+      "dir": "apps/api",
+      "mayImport": ["shared", "backend-runtime", "backend-services", "background", "contracts"],
+      "typeOnly": ["backend-data", "provider-clients"],
+      "http": true,
+    },
+    // The endpoints the SPA and the worker share: zod and @rexezuge/contracts only.
+    { "name": "contracts", "dir": "packages/contracts", "mayImport": [] },
+    { "name": "web", "dir": "apps/web", "mayImport": ["contracts"], "browser": true },
+  ],
+  "quality": {
+    // The repo's current floor (vitest.config.mts), never lowered.
+    "coverage": { "lines": 50, "branches": 40, "functions": 50, "statements": 50 },
+  },
+}
