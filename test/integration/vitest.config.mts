@@ -20,7 +20,7 @@ below are harness wiring the factory passes through untouched.
 export default defineIntegrationVitestConfig({
   scope: '@agent-router',
   root: new URL('../../', import.meta.url).href,
-  packages: ['shared', 'backend-runtime', 'backend-data', 'provider-clients', 'backend-services'],
+  packages: ['shared', 'backend-runtime', 'backend-data', 'provider-clients', 'backend-services', 'contracts'],
   include: ['test/integration/**/*.int.test.ts'],
   plugins: [
     cloudflareTest({

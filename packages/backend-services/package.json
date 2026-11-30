@@ -6,8 +6,6 @@
   "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./auth": "./src/auth/index.ts",
-    "./auth/*": "./src/auth/*.ts",
     "./user": "./src/user/index.ts",
     "./user/*": "./src/user/*.ts",
     "./gateway": "./src/gateway/index.ts",
@@ -36,7 +34,6 @@
     "@agent-router/backend-data": "workspace:*",
     "@agent-router/backend-runtime": "workspace:*",
     "@agent-router/shared": "workspace:*",
-    "jose": "6.2.18",
     "@rexezuge/d1": "catalog:",
     "@rexezuge/errors": "catalog:",
     "@rexezuge/shared": "catalog:",

@@ -3,7 +3,7 @@
 Scope: `packages/backend-services/**`. Parent index: `../../AGENTS.md`. Layer 3 (may use layers 0–2 only, never apps).
 
 - Domain map:
-  - `src/auth/AccessAuthService.ts` — `/user/*` identity: `DEMO_MODE` → `DEV_AUTH_EMAIL` → JWT (`cf-access-jwt-assertion` vs `TEAM_DOMAIN`/`POLICY_AUD`) → `ctx.access.getIdentity()` fallback. Never trust `Cf-Access-Authenticated-User-Email`.
+  - Access authentication is the kit's `accessAuth` in `apps/api` (there is no auth service here).
   - `src/user/UserService.ts` — `upsertUser` (lowercased email, idempotent; bootstraps globally-unique username from email prefix) + `getProfileByEmail/getByUsername/renameUsername`.
   - `src/gateway/GatewayKeyService.ts` — client bearer keys: `ar_`+uuid mint, sha256 (`agent-router-gw:`) hash, `MAX_GATEWAY_KEYS_PER_USER`/`MAX_GATEWAY_KEY_EXPIRY_DAYS`; `authenticate` → `{userEmail, keyId}` + `last_used` touch; `revokeKey` (404 when unknown), `pruneExpired`.
   - `src/provider/ProviderService.ts` — provider CRUD per user (`OPENAI|ANTHROPIC|GEMINI|OPENAI_COMPAT|OPENAI_CODEX|COMMAND_CODE`, unique name, SSRF-guarded `baseUrl`; first-party kinds pin default endpoints, `OPENAI_COMPAT` allows custom https).

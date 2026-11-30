@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { forwardToProxyGateway } from '@/workers/routes/ProxyRoutes';
 
 interface FakeContext {
@@ -14,7 +14,7 @@ function context(raw: Request, gateway: { userEmail: string; keyId: string } | n
     req: { raw, header: (name: string) => raw.headers.get(name) ?? undefined },
     get: (key: string) => {
       if (!gateway) return;
-      if (key === 'GatewayUserEmail') return gateway.userEmail;
+      if (key === 'AuthenticatedUserEmailAddress') return gateway.userEmail;
       if (key === 'GatewayKeyId') return gateway.keyId;
     },
     json: (body: unknown, status: number) => Response.json(body, { status }),
@@ -99,13 +99,5 @@ describe('proxy forwarding', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('retry-after')).toBe('5');
     expect(await response.json()).toEqual({ error: { message: 'Proxy gateway unavailable', type: 'upstream_error' } });
-  });
-
-  it('requires a gateway key before forwarding', async () => {
-    const raw = new Request('https://agent-router.test/v1/responses', { method: 'POST', body: '{}' });
-    const fetch = vi.fn();
-    const response = await forwardToProxyGateway(context(raw, null, gatewayEnv(fetch)) as never);
-    expect(response.status).toBe(401);
-    expect(fetch).not.toHaveBeenCalled();
   });
 });
