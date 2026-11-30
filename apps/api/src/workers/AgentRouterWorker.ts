@@ -3,7 +3,7 @@ import { createApiApp } from '@rexezuge/http/hono';
 import type { BodyLimitPolicy } from '@rexezuge/http/hono';
 import { AbstractEntrypointWorker } from '@rexezuge/runtime';
 import { AppConfiguration } from '@agent-router/backend-runtime/config';
-import { createRedactedLogger } from '@agent-router/backend-runtime/di';
+import { createRedactedLogger, STRICT_REDACTION } from '@agent-router/backend-runtime/di';
 import { SPA_HTML } from '@/generated/spa-shell';
 import { gatewayAuthentication, scopeMiddleware, userAuthentication } from '@/middleware';
 import type { ApiApp, ApiVariables } from '@/types';
@@ -56,9 +56,9 @@ function buildApp(): ApiApp {
   // Only `error` is logged through this one, and `error` is always enabled, so it needs no environment for its level.
   const logger = createRedactedLogger('api');
   return createApiApp<Env, ApiVariables>({
-    // The kit's request logger, on the kit's redacting sink plus this repo's credential patterns: an upstream failure
-    // can carry a provider key or a bearer token, and none of it may reach the log.
-    logger: (runtimeEnv) => createRedactedLogger('api', runtimeEnv),
+    // The kit's request logger in strict (allowlist) mode plus this repo's credential patterns: an upstream failure
+    // can carry a provider key, a bearer token or a prompt, and none of it may reach the log.
+    logger: { redaction: STRICT_REDACTION },
     errors: {
       // Each gateway family answers a kit-owned rejection (401, 429, ...) in its provider's own error body.
       shapes: GATEWAY_ERROR_SHAPES,
