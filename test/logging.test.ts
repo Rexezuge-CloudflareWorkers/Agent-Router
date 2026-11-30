@@ -1,27 +1,45 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRedactedLogger, redactArgument } from '@agent-router/backend-runtime/di';
+import { allowArgument, createRedactedLogger } from '@agent-router/backend-runtime/di';
 
 /**
-`createLogger` forwards every argument to its sink, so the guarantee that an upstream credential never reaches a log
-line lives in this repo's sink.
+The logger is an allowlist over the kit's redactor: objects and errors never reach the sink serialised, and the strings
+that do are redacted by key name and by value pattern (the kit's defaults plus this repo's credential shapes).
 */
 describe('redacting logger', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('reduces an Error to its class name and objects to a marker', () => {
-    expect(redactArgument(new TypeError('Bearer sk-live-123 rejected'))).toBe('[TypeError]');
-    expect(redactArgument({ authorization: 'Bearer sk-live-123' })).toBe('[redacted object]');
-    expect(redactArgument('Pruned 3 rows')).toBe('Pruned 3 rows');
-    expect(redactArgument(3)).toBe(3);
-    expect(redactArgument(null)).toBeNull();
+  function printed(emit: (logger: ReturnType<typeof createRedactedLogger>) => void): unknown[] {
+    const spy = vi.spyOn(console, 'error').mockImplementation(vi.fn());
+    emit(createRedactedLogger('test'));
+    expect(spy).toHaveBeenCalledOnce();
+    return spy.mock.calls[0] ?? [];
+  }
+
+  it('maps arguments through the allowlist', () => {
+    expect(allowArgument(new TypeError('Bearer sk-live-123 rejected'))).toBe('[TypeError]');
+    expect(allowArgument({ prompt: 'private' })).toBe('[redacted object]');
+    expect(allowArgument(['private'])).toBe('[redacted object]');
+    expect(allowArgument('Pruned 3 rows')).toBe('Pruned 3 rows');
+    expect(allowArgument(3)).toBe(3);
+    expect(allowArgument(null)).toBeNull();
   });
 
-  it('never prints a secret carried by an error or an object', () => {
-    const spy = vi.spyOn(console, 'error').mockImplementation(vi.fn());
-    createRedactedLogger('test').error('Upstream failed', new Error('key sk-live-123'), {
-      headers: { authorization: 'Bearer sk-live-123' },
-    });
-    expect(spy.mock.calls.flat().join(' ')).not.toContain('sk-live-123');
-    expect(spy).toHaveBeenCalledOnce();
+  it('prints an Error as its class name and an object as a marker, never serialised', () => {
+    const call = printed((logger) =>
+      logger.error('Upstream failed', new Error('key sk-live-123'), { messages: [{ content: 'a private prompt' }], rows: 3 }),
+    );
+    expect(call.slice(2)).toEqual(['[Error]', '[redacted object]']);
+    expect(JSON.stringify(call)).not.toMatch(/sk-live-123|private prompt/);
+  });
+
+  it.each([
+    ['a short sk- key', 'sk-short'],
+    ['a gateway key', `ar_${'a1b2c3d4'.repeat(8)}`],
+    ['a Google key', 'AIzaSyD-1234567890abcdefghijklmnop'],
+    ['a bearer token', 'Bearer abc.def-123'],
+  ])('redacts %s inside a string argument and the message', (_label, secret) => {
+    const call = printed((logger) => logger.error(`Rejected ${secret}`, `detail ${secret}`));
+    expect(JSON.stringify(call)).not.toContain(secret);
+    expect(JSON.stringify(call)).toContain('[REDACTED]');
   });
 });
