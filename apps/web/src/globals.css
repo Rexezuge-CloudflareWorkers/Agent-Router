@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+/* The kit's token defaults, entrance animations and the @source scan of its components. The palette below overrides the tokens. */
+@import '@rexezuge/web/styles.css';
 
 @theme {
   /* Neutral dark palette (zinc) with an indigo accent. Variable names are

@@ -15,7 +15,6 @@ import type { D1Queryable } from '@rexezuge/d1';
 import { Container, memoizeAsync } from '@agent-router/backend-runtime/di';
 import type { Token } from '@agent-router/backend-runtime/di';
 import { AppConfiguration } from '@agent-router/backend-runtime/config';
-import { AccessAuthService } from '@agent-router/backend-services/auth';
 import { CodexOAuthService } from '@agent-router/backend-services/codex/CodexOAuthService';
 import { CodexTokenService } from '@agent-router/backend-services/codex/CodexTokenService';
 import { CommandCodeService } from '@agent-router/backend-services/commandcode/CommandCodeService';
@@ -104,7 +103,6 @@ function createRequestScope(env: RequestScopeEnv): Container {
   const searchProviderDAO = getDao<SearchProviderDAO>('SearchProviderDAO');
   const searchProviderKeyDAO = getDao<SearchProviderKeyDAO>('SearchProviderKeyDAO');
 
-  scope.bind(Tokens.AccessAuthService, () => new AccessAuthService(env as never));
   scope.bind(Tokens.UserService, () => new UserService(env as never, { userDAO }));
   scope.bind(
     Tokens.GatewayKeyService,

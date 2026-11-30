@@ -1,11 +1,11 @@
 export {
-  CRON_TASK_DEFINITIONS,
-  runScheduledTasks,
+  createTaskRegistry,
   GatewayKeyPruningTask,
   UsageResetTask,
+  SearchUsageResetTask,
   CodexTokenRefreshTask,
   KeyHealthTask,
+  SearchKeyHealthTask,
   UsagePruneTask,
 } from './TaskRegistry';
-export type { ScheduledTask, ScopeFactory } from './TaskRegistry';
-export { BaseScheduledTask } from './IScheduledTask';
+export type { ScopeFactory } from './TaskRegistry';

@@ -322,7 +322,6 @@
     "signInToManage": "请登录后管理设置。",
     "pageNotFound": "页面不存在",
     "pageNotFoundDescription": "你请求的页面不存在。",
-    "languageLoadFailed": "无法加载语言。",
     "languageSaveFailed": "无法保存语言。"
   }
 }

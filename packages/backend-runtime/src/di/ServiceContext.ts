@@ -1,4 +1,5 @@
 import type { ServiceEnv } from '../config/ServiceEnv';
+import { createRedactedLogger } from './logging';
 
 /**
 Minimal logger / clock contracts for Agent-Router services.
@@ -13,24 +14,6 @@ interface ILogger {
 
 interface IClock {
   nowSeconds(): number;
-}
-
-class ConsoleLogger implements ILogger {
-  public debug(...args: unknown[]): void {
-    console.debug(...args);
-  }
-
-  public info(...args: unknown[]): void {
-    console.info(...args);
-  }
-
-  public warn(...args: unknown[]): void {
-    console.warn(...args);
-  }
-
-  public error(...args: unknown[]): void {
-    console.error(...args);
-  }
 }
 
 class SystemClock implements IClock {
@@ -56,10 +39,10 @@ interface ServiceContextOverrides {
 function createServiceContext(env: ServiceEnv, overrides: ServiceContextOverrides = {}): ServiceContext {
   return {
     env,
-    logger: overrides.logger ?? new ConsoleLogger(),
+    logger: overrides.logger ?? createRedactedLogger('ServiceContext', env),
     clock: overrides.clock ?? new SystemClock(),
   };
 }
 
-export { ConsoleLogger, SystemClock, createServiceContext };
+export { SystemClock, createServiceContext };
 export type { IClock, ILogger, ServiceContext, ServiceContextOverrides };

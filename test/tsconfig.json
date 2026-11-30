@@ -19,5 +19,5 @@
       "@agent-router/shared/*": ["../packages/shared/src/*"]
     }
   },
-  "include": ["**/*.ts", "../worker-configuration.d.ts", "../packages/backend-runtime/src/env.d.ts", "../apps/api/src/types.d.ts"]
+  "include": ["**/*.ts", "../worker-configuration.d.ts", "../packages/backend-runtime/src/env.d.ts"]
 }

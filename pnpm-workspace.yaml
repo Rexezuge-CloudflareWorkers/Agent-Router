@@ -8,5 +8,21 @@ allowBuilds:
   esbuild: true
   sharp: true
   workerd: true
-minimumReleaseAgeExclude:
-  - '@cloudflare/workers-types@5.20260915.1'
+
+# pnpm 11 reads settings from this file, not `.npmrc`, so `minimum-release-age=0`
+# carried there was doing nothing and pnpm's 24-hour default applied instead.
+# Set to 0 explicitly so newly published dependencies resolve immediately.
+minimumReleaseAge: 0
+
+catalog:
+  '@rexezuge/cli': 1.18.1
+  '@rexezuge/contracts': 1.18.1
+  '@rexezuge/d1': 1.18.1
+  '@rexezuge/errors': 1.18.1
+  '@rexezuge/http': 1.18.1
+  '@rexezuge/i18n': 1.18.1
+  '@rexezuge/runtime': 1.18.1
+  '@rexezuge/shared': 1.18.1
+  '@rexezuge/testing': 1.18.1
+  '@rexezuge/tooling': 1.18.1
+  '@rexezuge/web': 1.18.1

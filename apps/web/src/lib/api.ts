@@ -1,66 +1,34 @@
-export async function readJson<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(error || `HTTP ${response.status}`);
-  }
-  return response.json();
+import { createApiClient, createContractClient } from '@rexezuge/web';
+import { gatewayKeysContract, userContract } from '@agent-router/contracts';
+
+/**
+The one transport. Every rejection is a `ServiceError` decoded from the family `{ Exception: { Type, Message } }`
+envelope, so a view can tell a 401 from a 503 and show the server's own message.
+*/
+export const apiClient = createApiClient((input, init) => fetch(input, init));
+
+/**
+Typed calls for the endpoints defined in `@agent-router/contracts`, over the same transport.
+*/
+export const userApi = createContractClient(userContract, { apiClient, validateResponses: import.meta.env.DEV });
+export const gatewayKeysApi = createContractClient(gatewayKeysContract, { apiClient, validateResponses: import.meta.env.DEV });
+
+type Params = Record<string, string | string[] | undefined>;
+
+// TODO(contracts): these string-path helpers go away as each endpoint group moves to a contract (docs/agents/contracts-todo.md).
+export function apiGet<T>(path: string, params?: Params): Promise<T> {
+  const query = Object.fromEntries(Object.entries(params ?? {}).filter(([, value]) => value !== undefined && value !== ''));
+  return apiClient.get<T>(path, query);
 }
 
-function buildQuery(params: Record<string, string | string[] | undefined>): string {
-  const p = new URLSearchParams();
-  for (const [key, value] of Object.entries(params)) {
-    if (value === undefined || value === '') continue;
-    if (Array.isArray(value)) {
-      for (const v of value) p.append(key, v);
-    } else {
-      p.set(key, value);
-    }
-  }
-  return p.toString();
+export function apiPost<T>(path: string, body?: unknown): Promise<T> {
+  return apiClient.post<T>(path, body);
 }
 
-export async function apiGet<T>(path: string, params?: Record<string, string | string[] | undefined>): Promise<T> {
-  const qs = params ? buildQuery(params) : '';
-  return readJson<T>(await fetch(qs ? `${path}?${qs}` : path));
+export function apiDelete<T>(path: string): Promise<T> {
+  return apiClient.delete<T>(path);
 }
 
-export async function apiPost<T>(path: string, body?: unknown, method = 'POST'): Promise<T> {
-  return readJson<T>(
-    await fetch(path, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    }),
-  );
-}
-
-export async function apiDelete<T>(path: string): Promise<T> {
-  return readJson<T>(await fetch(path, { method: 'DELETE' }));
-}
-
-export async function apiPatch<T>(path: string, body?: unknown): Promise<T> {
-  return apiPost<T>(path, body, 'PATCH');
-}
-
-export async function apiPut<T>(path: string, body?: unknown): Promise<T> {
-  return apiPost<T>(path, body, 'PUT');
-}
-
-export { buildQuery };
-
-export function unwrapList<T>(data: Record<string, T[] | undefined>, key: string): T[] {
-  return data[key] ?? [];
-}
-
-export async function apiAuthedFirst<T>(authedPath: string, publicPath: string, isAuthed?: boolean | null): Promise<T> {
-  // Anonymous viewers hit Cloudflare Access on /user/* (302 → cross-origin
-  // login HTML → CORS failure). Skip the wasted authed attempt entirely.
-  if (isAuthed === false) {
-    return apiGet<T>(publicPath);
-  }
-  try {
-    return await apiGet<T>(authedPath);
-  } catch {
-    return apiGet<T>(publicPath);
-  }
+export function apiPatch<T>(path: string, body?: unknown): Promise<T> {
+  return apiClient.patch<T>(path, body);
 }

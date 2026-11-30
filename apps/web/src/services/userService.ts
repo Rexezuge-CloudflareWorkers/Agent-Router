@@ -1,10 +1,16 @@
 import type { CurrentUser } from '../types';
-import { apiGet, apiPatch } from '../lib/api';
+import { apiClient, userApi } from '../lib/api';
+
+/**
+The client the kit's `useCurrentUser` reads `/user/me` through. Its rejections are `ServiceError`s, so the shell
+can tell a 401/403 from a 5xx.
+*/
+export const currentUserClient = apiClient;
 
 export async function loadCurrentUser(): Promise<CurrentUser> {
-  return apiGet<CurrentUser>('/user/me');
+  return userApi.getCurrentUser({});
 }
 
 export async function renameCurrentUsername(username: string): Promise<CurrentUser> {
-  return apiPatch<CurrentUser>('/user/me/username', { username });
+  return userApi.renameUsername({ body: { username } });
 }

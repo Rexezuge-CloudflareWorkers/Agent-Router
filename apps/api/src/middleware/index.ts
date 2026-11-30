@@ -1,5 +1,2 @@
-export { MiddlewareHandlers } from './MiddlewareHandlers';
-export type { RequestContext } from './MiddlewareHandlers';
-export { scopeMiddleware } from './scopeMiddleware';
-export { rateLimit, clientIp } from './rateLimit';
-export { securityHeaders } from './securityHeaders';
+export { gatewayAuthentication, userAuthentication } from './authentication';
+export { getScope, scopeMiddleware } from './scopeMiddleware';

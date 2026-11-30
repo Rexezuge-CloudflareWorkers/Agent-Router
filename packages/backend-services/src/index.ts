@@ -1,4 +1,3 @@
-export * from './auth/index';
 export * from './user/index';
 export * from './gateway/index';
 export * from './provider/index';

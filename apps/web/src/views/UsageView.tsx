@@ -224,7 +224,7 @@ export function UsageView({ showNotice }: { showNotice: (type: 'success' | 'erro
         <div className="flex flex-col gap-3 border-b border-[var(--color-border)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-base font-semibold text-[var(--color-text-primary)]">{t('usage.recent', 'Recent Requests')}</h2>
-            <p className="text-xs text-[var(--color-text-muted)]">{t('usage.recentHint', 'Newest first · upload/download split')}</p>
+            <p className="text-xs text-[var(--color-text-muted)]">{t('usage.recentHint', 'Newest first')}</p>
           </div>
           <SegmentedTabs
             value={filter}

@@ -1,23 +1,23 @@
-import { apiDelete, apiGet, apiPatch, apiPost } from '../lib/api';
+import { gatewayKeysApi } from '../lib/api';
 import type { CreatedGatewayKey, GatewayKey, PeakPreference, PeakPreferenceStatus } from '../types';
 
 export async function listGatewayKeys(): Promise<GatewayKey[]> {
-  const data = await apiGet<{ keys: GatewayKey[] }>('/user/gateway-keys');
-  return data.keys ?? [];
+  const data = await gatewayKeysApi.listGatewayKeys({});
+  return data.keys;
 }
 
-export async function createGatewayKey(name: string, expiresInDays?: number): Promise<CreatedGatewayKey> {
-  return apiPost<CreatedGatewayKey>('/user/gateway-keys', { name, expiresInDays });
+export function createGatewayKey(name: string, expiresInDays?: number): Promise<CreatedGatewayKey> {
+  return gatewayKeysApi.createGatewayKey({ body: { name, expiresInDays } });
 }
 
 export async function revokeGatewayKey(keyId: string): Promise<void> {
-  await apiDelete<{ ok: boolean }>(`/user/gateway-keys/${keyId}`);
+  await gatewayKeysApi.revokeGatewayKey({ params: { id: keyId } });
 }
 
-export async function loadGatewayKeyPeakStatus(keyId: string): Promise<PeakPreferenceStatus> {
-  return apiGet<PeakPreferenceStatus>(`/user/gateway-keys/${keyId}/settings/peak`);
+export function loadGatewayKeyPeakStatus(keyId: string): Promise<PeakPreferenceStatus> {
+  return gatewayKeysApi.getGatewayKeyPeak({ params: { id: keyId } });
 }
 
-export async function saveGatewayKeyPeakPreference(keyId: string, input: PeakPreference): Promise<PeakPreference> {
-  return apiPatch<PeakPreference>(`/user/gateway-keys/${keyId}/settings/peak`, input);
+export function saveGatewayKeyPeakPreference(keyId: string, input: PeakPreference): Promise<PeakPreference> {
+  return gatewayKeysApi.setGatewayKeyPeak({ params: { id: keyId }, body: input });
 }

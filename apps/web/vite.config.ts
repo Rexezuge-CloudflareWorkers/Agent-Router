@@ -7,7 +7,8 @@ const apiTarget = 'http://localhost:8787';
 // Management + proxy API prefixes live under `/user`, `/v1`, `/anthropic`,
 // `/gemini`. No SPA route shares those prefixes, so every match proxies to
 // the worker without an `Accept` bypass.
-const apiProxy = { target: apiTarget, changeOrigin: true };
+// `origin: true` rewrites `Origin`/`Referer` to the worker's origin, so local `/user` mutations pass the worker's origin guard.
+const apiProxy = { target: apiTarget, changeOrigin: true, origin: true };
 
 export default defineWebViteConfig({
   plugins: [react(), tailwindcss()],

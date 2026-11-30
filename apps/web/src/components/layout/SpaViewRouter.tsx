@@ -20,9 +20,7 @@ const UsageView = lazy(() => import('../../views/UsageView').then((module) => ({
 interface SpaViewRouterProps {
   user: CurrentUser | null;
   setUser: (user: CurrentUser) => void;
-  authorized: boolean | null;
   showNotice: (type: 'success' | 'error', text: string) => void;
-  defaultOwner: string;
   language: string;
   onLanguageChange: (lng: string) => void;
   languageDisabled?: boolean;
@@ -37,15 +35,8 @@ function gated(user: CurrentUser | null, element: React.ReactNode): React.JSX.El
   );
 }
 
-function SpaViewRouter({ user, setUser, authorized, showNotice, language, onLanguageChange, languageDisabled }: SpaViewRouterProps) {
+function SpaViewRouter({ user, setUser, showNotice, language, onLanguageChange, languageDisabled }: SpaViewRouterProps) {
   const { t } = useTranslation();
-  if (authorized === null) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--color-accent)] border-t-transparent" />
-      </div>
-    );
-  }
   return (
     <Routes>
       <Route path="/" element={user ? <DashboardView showNotice={showNotice} /> : <LandingView />} />

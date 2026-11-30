@@ -1,21 +1,28 @@
-import type { Context, Next } from 'hono';
-import { createServiceContext, setRequestScope } from '@agent-router/backend-runtime/di';
+import type { Next } from 'hono';
+import { createServiceContext, getRequestScope, setRequestScope } from '@agent-router/backend-runtime/di';
 import { createRequestScope } from '@agent-router/backend-services/composition';
-
-type ScopeContext = Context<{ Bindings: Env; Variables: { AuthenticatedUserEmailAddress: string } }>;
+import type { ApiContext } from '../types';
 
 /**
-Single-scope-per-request middleware (Otter composition-root pattern).
-Creates one `Container` + one `ServiceContext` per request and stores them
-on the Hono context. Handlers resolve via `getRequestScope(c)` instead of
-calling `createRequestScope(c.env)` per handler (which minted N scopes per
-request and defeated singleton memoization).
+Single-scope-per-request middleware. Creates one `Container` + one `ServiceContext` per request and stores them
+on the Hono context, so handlers resolve through `getScope(c)` instead of building a scope per handler (which
+minted N scopes per request and defeated singleton memoization).
 */
-async function scopeMiddleware(c: ScopeContext, next: Next): Promise<Response | void> {
-  const scope = createRequestScope(c.env);
-  const ctx = createServiceContext(c.env);
-  setRequestScope(c as never, scope, ctx);
+async function scopeMiddleware(c: ApiContext, next: Next): Promise<void> {
+  setRequestScope(c as never, createRequestScope(c.env), createServiceContext(c.env));
   await next();
 }
 
-export { scopeMiddleware };
+/**
+The request's scope; outside `scopeMiddleware` (a unit test that mounts a bare handler) a fresh one is built.
+Takes any context that carries bindings: a contract handler's context is typed with the kit's generic bindings.
+*/
+function getScope(c: { readonly env: object }): ReturnType<typeof createRequestScope> {
+  try {
+    return getRequestScope(c as never);
+  } catch {
+    return createRequestScope(c.env as Env);
+  }
+}
+
+export { getScope, scopeMiddleware };

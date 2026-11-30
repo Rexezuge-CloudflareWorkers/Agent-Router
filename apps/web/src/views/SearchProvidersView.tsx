@@ -126,7 +126,7 @@ export function SearchProvidersView({ showNotice }: { showNotice: (type: 'succes
         actions={
           <Button variant="primary" size="md" onClick={() => setDialog({ type: 'provider' })}>
             <Plus className="h-4 w-4" />
-            {t('searchProviders.newProvider', 'New Provider')}
+            {t('searchProviders.newProvider', 'New Search Provider')}
           </Button>
         }
       />
@@ -144,7 +144,7 @@ export function SearchProvidersView({ showNotice }: { showNotice: (type: 'succes
             action={
               <Button variant="primary" size="sm" onClick={() => setDialog({ type: 'provider' })}>
                 <Plus className="h-3.5 w-3.5" />
-                {t('searchProviders.newProvider', 'New Provider')}
+                {t('searchProviders.newProvider', 'New Search Provider')}
               </Button>
             }
           />

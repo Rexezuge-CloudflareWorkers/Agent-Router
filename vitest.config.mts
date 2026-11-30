@@ -11,7 +11,7 @@ export default defineRepoVitestConfig({
   scope: '@agent-router',
   root: new URL('.', import.meta.url).href,
 
-  packages: ['shared', 'backend-runtime', 'backend-data', 'provider-clients', 'backend-services'],
+  packages: ['shared', 'backend-runtime', 'backend-data', 'provider-clients', 'backend-services', 'contracts'],
 
   mocks: ['workers', 'sockets', 'workflows'],
 
@@ -28,8 +28,5 @@ export default defineRepoVitestConfig({
 
   coverageExclude: ['**/model/**'],
 
-  // Raised after the hardening pass added DAO, auth, adapter, cron and
-  // composition coverage. Actuals sit above these floors; keep headroom so a
-  // refactor that trims a few branches does not fail the gate outright.
-  thresholds: { statements: 50, branches: 40, functions: 50, lines: 50 },
+  // The coverage floor is `.rexezuge.jsonc` `quality.coverage` (50/40/50/50), which the factory reads.
 });

@@ -13,7 +13,6 @@ import type {
 } from '@agent-router/backend-data/dao';
 import type { Token } from '@agent-router/backend-runtime/di';
 import type { AppConfiguration } from '@agent-router/backend-runtime/config';
-import type { AccessAuthService } from '../auth/AccessAuthService';
 import type { CodexOAuthService } from '../codex/CodexOAuthService';
 import type { CodexTokenService } from '../codex/CodexTokenService';
 import type { CommandCodeService } from '../commandcode/CommandCodeService';
@@ -39,7 +38,6 @@ const Tokens = {
   WebSearchSettingsDAO: Symbol('WebSearchSettingsDAO') as Token<() => Promise<WebSearchSettingsDAO>>,
   SearchProviderDAO: Symbol('SearchProviderDAO') as Token<() => Promise<SearchProviderDAO>>,
   SearchProviderKeyDAO: Symbol('SearchProviderKeyDAO') as Token<() => Promise<SearchProviderKeyDAO>>,
-  AccessAuthService: Symbol('AccessAuthService') as Token<AccessAuthService>,
   CodexOAuthService: Symbol('CodexOAuthService') as Token<CodexOAuthService>,
   CodexTokenService: Symbol('CodexTokenService') as Token<CodexTokenService>,
   CommandCodeService: Symbol('CommandCodeService') as Token<CommandCodeService>,
