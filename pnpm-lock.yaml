@@ -361,9 +361,6 @@ importers:
       '@rexezuge/shared':
         specifier: 'catalog:'
         version: 1.18.1
-      jose:
-        specifier: 6.2.18
-        version: 6.2.18
     devDependencies:
       '@types/node':
         specifier: 26.6.10
