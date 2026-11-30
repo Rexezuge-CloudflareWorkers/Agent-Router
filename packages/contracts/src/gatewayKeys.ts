@@ -59,6 +59,7 @@ const gatewayKeysContract = defineContract({
       // A positive integer, or its decimal string (the service parses both and enforces the ceiling).
       expiresInDays: z.union([z.number(), z.string()]).nullish(),
     }),
+    status: 201,
     response: CreatedGatewayKeySchema,
     errors: { 400: 'Invalid name or expiry, or the key limit is reached' },
   }),
