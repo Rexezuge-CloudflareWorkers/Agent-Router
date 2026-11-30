@@ -9,8 +9,8 @@ import type { Container } from '@agent-router/backend-runtime/di';
 const logger = createRedactedLogger('CronTasks');
 
 /**
-Base of every task here: the kit's default task logger writes the failure message to the console unredacted, so the
-port is routed through the strict logger instead.
+Base of every task here: the kit's default task logger is pattern-redacted (since 1.22.1), but this repo is stricter (no object or
+error message is logged), so the port is routed through the strict logger instead.
 */
 abstract class StrictLoggingTask extends AbstractScheduledTask<Env> {
   protected override logger(): TaskLogger {

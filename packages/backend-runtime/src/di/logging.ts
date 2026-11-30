@@ -31,8 +31,8 @@ function createRedactedLogger(namespace: string, env?: unknown): Logger {
 }
 
 /**
-The strict logger as the kit's `AbstractScheduledTask#logger` port (`(level, message)`). The kit's default writes the
-message to the console unredacted, so every scheduled task overrides the port with this.
+The strict logger as the kit's `AbstractScheduledTask#logger` port (`(level, message)`). The kit's default is redacted
+too (pattern-based, since 1.22.1), but this repo's is stricter, so every scheduled task overrides the port with this.
 */
 function createRedactedTaskLogger(namespace: string): TaskLogger {
   const logger = createRedactedLogger(namespace);
