@@ -1,8 +1,11 @@
-export interface CurrentUser {
-  email: string;
-  username?: string | null;
-  preferredLanguage?: string | null;
-}
+export type {
+  CreatedGatewayKey,
+  CurrentUser,
+  GatewayKey,
+  PeakPreference,
+  PeakPreferenceMode,
+  PeakPreferenceStatus,
+} from '@agent-router/contracts';
 
 export type WebSearchMode = 'none' | 'native' | 'third_party';
 
@@ -50,18 +53,6 @@ export interface SearchProviderKey {
   updatedAt: number | null;
 }
 
-export type PeakPreferenceMode = 'continue' | 'fallback' | 'reject';
-
-export interface PeakPreference {
-  mode: PeakPreferenceMode;
-  fallbackModel: string | null;
-}
-
-export interface PeakPreferenceStatus extends PeakPreference {
-  isPeak: boolean;
-  activeModelFamilies: string[];
-}
-
 export type ProviderKind = 'OPENAI' | 'ANTHROPIC' | 'GEMINI' | 'OPENAI_COMPAT' | 'OPENAI_CODEX' | 'COMMAND_CODE';
 
 export type ProviderKeyAuthType = 'static' | 'codex_oauth';
@@ -102,25 +93,6 @@ export interface ProviderKey {
   oauthStatus: CodexOAuthStatus | null;
   codexAccountId: string | null;
   accessExpiresAt: number | null;
-}
-
-export interface GatewayKey {
-  keyId: string;
-  userEmail: string;
-  keyPrefix: string;
-  name: string;
-  status: 'active' | 'revoked';
-  expiresAt: number;
-  lastUsedAt: number | null;
-  createdAt: number;
-}
-
-export interface CreatedGatewayKey {
-  keyId: string;
-  key: string;
-  name: string;
-  expiresAt: number;
-  prefix: string;
 }
 
 export interface UsageEntry {

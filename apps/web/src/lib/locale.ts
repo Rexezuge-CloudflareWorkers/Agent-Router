@@ -1,9 +1,10 @@
-import { LANGUAGE_STORAGE_KEY, SUPPORTED_LANGUAGES, canonicalizeLanguageTag, normalizeLanguage } from '../i18n';
+import { canonicalizeLanguageTag } from '@rexezuge/web';
+import { LANGUAGE_STORAGE_KEY, normalizeLanguage } from '../i18n';
 
 /**
 Canonicalize a BCP 47-ish language tag (`en_us` → `en-US`,
 `ZH-cn` → `zh-CN`) so locale matching is case- and separator-insensitive.
-Delegates to the single `i18n` canonicalizer (no duplicated logic).
+Delegates to the kit's canonicalizer (no duplicated logic).
 */
 export function canonicalizeLocaleTag(tag: string): string {
   return canonicalizeLanguageTag(tag);
@@ -17,7 +18,7 @@ supported tag when one exists).
 export function normalizeLocale(tag: string | null | undefined): string {
   if (!tag || typeof tag !== 'string') return 'en';
   const canonical = canonicalizeLocaleTag(tag);
-  return (SUPPORTED_LANGUAGES as readonly string[]).includes(canonical) ? canonical : normalizeLanguage(canonical);
+  return normalizeLanguage(canonical);
 }
 
 /**

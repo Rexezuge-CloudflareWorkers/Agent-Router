@@ -182,7 +182,7 @@ export function ProviderCard({
                       <Button variant="secondary" size="xs" onClick={() => onConnectCodex(key)}>
                         {key.oauthStatus === 'connected'
                           ? t('providers.reconnectCodex', 'Reconnect')
-                          : t('providers.connectWithChatGPT', 'Connect')}
+                          : t('providers.connectWithChatGPT', 'Connect With ChatGPT')}
                       </Button>
                       <Button variant="ghost" size="xs" onClick={() => onImportToken(key)}>
                         {t('providers.importToken', 'Import Token')}
