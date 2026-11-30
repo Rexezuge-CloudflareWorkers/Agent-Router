@@ -65,7 +65,7 @@
     {
       "binding": "COMMAND_CODE_FINGERPRINT_SALT",
       "store_id": "00000000000000000000000000000000",
-      "secret_name": "agent-router-command-code-fingerprint-salt",
+      "secret_name": "agent-router-command-code-fingerprint-signing-secret",
     },
     {
       "binding": "WEB_SEARCH_ENCRYPTION_SECRET",
