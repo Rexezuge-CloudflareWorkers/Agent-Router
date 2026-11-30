@@ -12,9 +12,19 @@
     "@agent-router/backend-runtime": "workspace:*",
     "@agent-router/backend-services": "workspace:*",
     "@agent-router/background": "workspace:*",
+    "@agent-router/contracts": "workspace:*",
     "@agent-router/provider-clients": "workspace:*",
     "@agent-router/shared": "workspace:*",
-    "@rexezuge/errors": "catalog:"
+    "@rexezuge/contracts": "catalog:",
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/http": "catalog:",
+    "@rexezuge/runtime": "catalog:",
+    "@rexezuge/shared": "catalog:",
+    "@rexezuge/testing": "catalog:",
+    "@rexezuge/web": "catalog:",
+    "hono": "4.13.22",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.23.0",

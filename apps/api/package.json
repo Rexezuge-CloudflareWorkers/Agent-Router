@@ -11,12 +11,17 @@
     "@agent-router/backend-runtime": "workspace:*",
     "@agent-router/backend-services": "workspace:*",
     "@agent-router/background": "workspace:*",
+    "@agent-router/contracts": "workspace:*",
     "@agent-router/shared": "workspace:*",
+    "@rexezuge/contracts": "catalog:",
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/http": "catalog:",
+    "@rexezuge/runtime": "catalog:",
+    "@rexezuge/shared": "catalog:",
     "chanfana": "3.7.0",
     "hono": "4.13.22",
-    "zod": "4.6.7",
-    "@rexezuge/errors": "catalog:",
-    "@rexezuge/runtime": "catalog:"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/node": "26.6.10",

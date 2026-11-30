@@ -24,6 +24,17 @@
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.23.0",
+    "@rexezuge/cli": "catalog:",
+    "@rexezuge/contracts": "catalog:",
+    "@rexezuge/d1": "catalog:",
+    "@rexezuge/errors": "catalog:",
+    "@rexezuge/http": "catalog:",
+    "@rexezuge/i18n": "catalog:",
+    "@rexezuge/runtime": "catalog:",
+    "@rexezuge/shared": "catalog:",
+    "@rexezuge/testing": "catalog:",
+    "@rexezuge/tooling": "catalog:",
+    "@rexezuge/web": "catalog:",
     "@types/node": "26.6.10",
     "@vitest/coverage-v8": "4.1.10",
     "eslint": "10.15.0",
@@ -42,14 +53,8 @@
     "vite": "8.3.8",
     "vitest": "4.1.11",
     "wrangler": "4.168.0",
-    "@rexezuge/d1": "catalog:",
-    "@rexezuge/errors": "catalog:",
-    "@rexezuge/http": "catalog:",
-    "@rexezuge/i18n": "catalog:",
-    "@rexezuge/runtime": "catalog:",
-    "@rexezuge/shared": "catalog:",
-    "@rexezuge/tooling": "catalog:",
-    "@rexezuge/web": "catalog:"
+    "zod": "4.6.7"
   },
-  "packageManager": "pnpm@11.2.2"
+  "packageManager": "pnpm@11.2.2",
+  "prettier": "@rexezuge/tooling/prettier"
 }
