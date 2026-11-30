@@ -1,6 +1,11 @@
 import { EnvParser } from '@rexezuge/runtime';
 import { DEFAULT_ENVIRONMENT } from '../ConfigurationDefaults';
 
+/**
+The only environments that may use the dev/demo bypasses.
+*/
+const BYPASS_ENVIRONMENTS: ReadonlySet<string> = new Set(['development', 'dev', 'local', 'test']);
+
 // Auth / environment identity. Centralizes TEAM_DOMAIN/POLICY_AUD/DEV+DEMO vars.
 class AuthConfig {
   constructor(private readonly env: unknown) {}
@@ -12,12 +17,13 @@ class AuthConfig {
   }
 
   public isBypassAllowed(): boolean {
-    // Local/dev bypasses (DEMO_MODE/DEV_AUTH_EMAIL) are only honored when
-    // ENVIRONMENT is explicitly non-production. The default is production
-    // (secure by default): deploys that forget ENVIRONMENT deny bypass
-    // instead of opening auth. Local `wrangler dev` and integration tests
-    // must set ENVIRONMENT=development explicitly.
-    return this.getEnvironment() !== 'production';
+    // Local/dev bypasses (DEMO_MODE/DEV_AUTH_EMAIL) are an allow-list: only an
+    // ENVIRONMENT that names a local or test environment honors them. A
+    // deny-list (`!== 'production'`) would open auth for `staging`, `Preview`
+    // and a misspelled `prodcution`. The default is production, so a deploy
+    // that forgets ENVIRONMENT denies the bypass. Local `wrangler dev` and the
+    // integration tests set ENVIRONMENT=development explicitly.
+    return BYPASS_ENVIRONMENTS.has(this.getEnvironment());
   }
 
   public isDemoMode(): boolean {

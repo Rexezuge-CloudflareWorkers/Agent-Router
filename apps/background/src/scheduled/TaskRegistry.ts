@@ -1,27 +1,30 @@
 import { TimestampUtil } from '@rexezuge/shared';
 import { Tokens, createRequestScope } from '@agent-router/backend-services/composition';
-import { createLogger } from '@rexezuge/runtime';
+import { AbstractScheduledTask, TaskRegistry } from '@rexezuge/runtime';
+import type { ScheduledControllerLike } from '@rexezuge/runtime';
 import { ConfigurationManager } from '@agent-router/backend-runtime/config';
+import { createRedactedLogger } from '@agent-router/backend-runtime/di';
 import type { Container } from '@agent-router/backend-runtime/di';
-import { BaseScheduledTask } from './IScheduledTask';
-import type { ScheduledTask } from './IScheduledTask';
 
-const logger = createLogger('CronTasks');
+const logger = createRedactedLogger('CronTasks');
+
+/**
+Phase 1 (token refresh, quota reset, key prune) finishes before phase 2 (health disable, ledger prune) reads its results.
+*/
+const PHASE_RESET = 1;
+const PHASE_HEALTH = 2;
 
 /** Builds the dependency container for a task. Injectable so tasks can be
 unit-tested against a fake scope instead of real D1. */
 type ScopeFactory = (env: Env) => Container;
 const defaultScopeFactory: ScopeFactory = (env) => createRequestScope(env);
 
-class GatewayKeyPruningTask extends BaseScheduledTask {
-  public readonly name = 'GatewayKeyPruningTask';
-  public readonly phase: 1 | 2 = 1;
-
+class GatewayKeyPruningTask extends AbstractScheduledTask<Env> {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
 
-  protected async handleScheduledTask(env: Env): Promise<void> {
+  protected async handleScheduledTask(_event: ScheduledControllerLike, env: Env): Promise<void> {
     const now = TimestampUtil.getCurrentUnixTimestampInSeconds();
     const pruned = await this.scopeFactory(env)
       .get(Tokens.GatewayKeyService)
@@ -31,15 +34,12 @@ class GatewayKeyPruningTask extends BaseScheduledTask {
   }
 }
 
-class UsageResetTask extends BaseScheduledTask {
-  public readonly name = 'UsageResetTask';
-  public readonly phase: 1 | 2 = 1;
-
+class UsageResetTask extends AbstractScheduledTask<Env> {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
 
-  protected async handleScheduledTask(env: Env): Promise<void> {
+  protected async handleScheduledTask(_event: ScheduledControllerLike, env: Env): Promise<void> {
     const scope = this.scopeFactory(env);
     const dao = await scope.get(Tokens.ProviderKeyDAO)();
     const reset = await dao.resetDueKeys(TimestampUtil.getCurrentUnixTimestampInSeconds(), 500).catch(() => 0);
@@ -47,15 +47,12 @@ class UsageResetTask extends BaseScheduledTask {
   }
 }
 
-class SearchUsageResetTask extends BaseScheduledTask {
-  public readonly name = 'SearchUsageResetTask';
-  public readonly phase: 1 | 2 = 1;
-
+class SearchUsageResetTask extends AbstractScheduledTask<Env> {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
 
-  protected async handleScheduledTask(env: Env): Promise<void> {
+  protected async handleScheduledTask(_event: ScheduledControllerLike, env: Env): Promise<void> {
     const scope = this.scopeFactory(env);
     const dao = await scope.get(Tokens.SearchProviderKeyDAO)();
     const reset = await dao.resetDueKeys(TimestampUtil.getCurrentUnixTimestampInSeconds(), 500).catch(() => 0);
@@ -63,15 +60,12 @@ class SearchUsageResetTask extends BaseScheduledTask {
   }
 }
 
-class KeyHealthTask extends BaseScheduledTask {
-  public readonly name = 'KeyHealthTask';
-  public readonly phase: 1 | 2 = 2;
-
+class KeyHealthTask extends AbstractScheduledTask<Env> {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
 
-  protected async handleScheduledTask(env: Env): Promise<void> {
+  protected async handleScheduledTask(_event: ScheduledControllerLike, env: Env): Promise<void> {
     const scope = this.scopeFactory(env);
     const dao = await scope.get(Tokens.ProviderKeyDAO)();
     const threshold = ConfigurationManager.router.getKeyMaxConsecutiveFailures(env);
@@ -80,15 +74,12 @@ class KeyHealthTask extends BaseScheduledTask {
   }
 }
 
-class SearchKeyHealthTask extends BaseScheduledTask {
-  public readonly name = 'SearchKeyHealthTask';
-  public readonly phase: 1 | 2 = 2;
-
+class SearchKeyHealthTask extends AbstractScheduledTask<Env> {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
 
-  protected async handleScheduledTask(env: Env): Promise<void> {
+  protected async handleScheduledTask(_event: ScheduledControllerLike, env: Env): Promise<void> {
     const scope = this.scopeFactory(env);
     const dao = await scope.get(Tokens.SearchProviderKeyDAO)();
     const threshold = ConfigurationManager.router.getKeyMaxConsecutiveFailures(env);
@@ -97,15 +88,12 @@ class SearchKeyHealthTask extends BaseScheduledTask {
   }
 }
 
-class UsagePruneTask extends BaseScheduledTask {
-  public readonly name = 'UsagePruneTask';
-  public readonly phase: 1 | 2 = 2;
-
+class UsagePruneTask extends AbstractScheduledTask<Env> {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
 
-  protected async handleScheduledTask(env: Env): Promise<void> {
+  protected async handleScheduledTask(_event: ScheduledControllerLike, env: Env): Promise<void> {
     const retentionDays = ConfigurationManager.router.getUsageRetentionDays(env);
     const cutoff = TimestampUtil.getCurrentUnixTimestampInSeconds() - retentionDays * 86_400;
     const pruned = await this.scopeFactory(env)
@@ -116,15 +104,12 @@ class UsagePruneTask extends BaseScheduledTask {
   }
 }
 
-class CodexTokenRefreshTask extends BaseScheduledTask {
-  public readonly name = 'CodexTokenRefreshTask';
-  public readonly phase: 1 | 2 = 1;
-
+class CodexTokenRefreshTask extends AbstractScheduledTask<Env> {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
 
-  protected async handleScheduledTask(env: Env): Promise<void> {
+  protected async handleScheduledTask(_event: ScheduledControllerLike, env: Env): Promise<void> {
     const scope = this.scopeFactory(env);
     const batchSize = ConfigurationManager.router.getCodexRefreshBatchSize(env);
     const { refreshed, revoked } = await scope
@@ -139,30 +124,24 @@ class CodexTokenRefreshTask extends BaseScheduledTask {
   }
 }
 
-const CRON_TASK_DEFINITIONS: ScheduledTask[] = [
-  new GatewayKeyPruningTask(),
-  new UsageResetTask(),
-  new SearchUsageResetTask(),
-  new CodexTokenRefreshTask(),
-  new KeyHealthTask(),
-  new SearchKeyHealthTask(),
-  new UsagePruneTask(),
-];
-
-async function runScheduledTasks(env: Env, cron: string, scheduledTime: number): Promise<void> {
-  logger.info(`Running scheduled tasks for ${cron} at ${scheduledTime}`);
-  const phase1 = CRON_TASK_DEFINITIONS.filter((t) => t.phase === 1);
-  const phase2 = CRON_TASK_DEFINITIONS.filter((t) => t.phase === 2);
-  // Phase 1 (token refresh, quota reset, key prune) must finish before phase 2
-  // (health disable, ledger prune) reads their results, so the phases run
-  // sequentially while tasks within a phase run concurrently.
-  await Promise.all(phase1.map((t) => t.run(env).catch((error: unknown) => logger.error(`Task ${t.name} failed`, error))));
-  await Promise.all(phase2.map((t) => t.run(env).catch((error: unknown) => logger.error(`Task ${t.name} failed`, error))));
+/**
+The cron registry: phases run in ascending order, tasks inside a phase run in parallel.
+Phase 1 (token refresh, quota reset, key prune) must finish before phase 2 (health disable,
+ledger prune) reads their results.
+*/
+function createTaskRegistry(scopeFactory: ScopeFactory = defaultScopeFactory): TaskRegistry {
+  return new TaskRegistry()
+    .register(PHASE_RESET, new GatewayKeyPruningTask(scopeFactory))
+    .register(PHASE_RESET, new UsageResetTask(scopeFactory))
+    .register(PHASE_RESET, new SearchUsageResetTask(scopeFactory))
+    .register(PHASE_RESET, new CodexTokenRefreshTask(scopeFactory))
+    .register(PHASE_HEALTH, new KeyHealthTask(scopeFactory))
+    .register(PHASE_HEALTH, new SearchKeyHealthTask(scopeFactory))
+    .register(PHASE_HEALTH, new UsagePruneTask(scopeFactory));
 }
 
 export {
-  CRON_TASK_DEFINITIONS,
-  runScheduledTasks,
+  createTaskRegistry,
   GatewayKeyPruningTask,
   UsageResetTask,
   SearchUsageResetTask,
@@ -171,4 +150,4 @@ export {
   SearchKeyHealthTask,
   UsagePruneTask,
 };
-export type { ScheduledTask, ScopeFactory } from './IScheduledTask';
+export type { ScopeFactory };

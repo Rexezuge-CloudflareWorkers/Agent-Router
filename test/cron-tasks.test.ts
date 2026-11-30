@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Container } from '@agent-router/backend-runtime/di';
-import { CodexTokenRefreshTask, GatewayKeyPruningTask, UsageResetTask, UsagePruneTask } from '@agent-router/background/scheduled';
+import {
+  createTaskRegistry,
+  CodexTokenRefreshTask,
+  GatewayKeyPruningTask,
+  UsageResetTask,
+  UsagePruneTask,
+} from '@agent-router/background/scheduled';
 
 /**
 Cron tasks are exercised through an injected fake scope: each task must call
@@ -27,12 +33,21 @@ function fakeScope(services: Record<string, unknown>): (env: Env) => Container {
     }) as unknown as Container;
 }
 
+/**
+Runs a task through the kit's `handle`, the entry point the cron registry calls.
+*/
+function runTask(task: unknown): Promise<void> {
+  const event = { cron: '*/10 * * * *', scheduledTime: 1, noRetry: () => {} };
+  const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
+  return (task as { handle(event: never, env: Env, ctx: never): Promise<void> }).handle(event as never, ENV, ctx as never);
+}
+
 describe('cron tasks', () => {
   it('GatewayKeyPruningTask prunes expired keys', async () => {
     const pruneExpired = vi.fn(async () => 3);
     const factory = fakeScope({ GatewayKeyService: { pruneExpired } });
     const task = new GatewayKeyPruningTask(factory);
-    await task.run(ENV);
+    await runTask(task);
     expect(pruneExpired).toHaveBeenCalledWith(expect.any(Number), 500);
   });
 
@@ -44,7 +59,7 @@ describe('cron tasks', () => {
     const factory = fakeScope({ ProviderKeyDAO: () => Promise.resolve({ resetDueKeys }) });
     const task = new UsageResetTask(factory);
     // A DB error is caught inside the task (returns 0); run still resolves.
-    await expect(task.run(ENV)).resolves.toBeUndefined();
+    await expect(runTask(task)).resolves.toBeUndefined();
     expect(resetDueKeys).toHaveBeenCalled();
   });
 
@@ -56,7 +71,7 @@ describe('cron tasks', () => {
       CodexDeviceSessionDAO: () => Promise.resolve({ deleteExpiredOrConsumed }),
     });
     const task = new CodexTokenRefreshTask(factory);
-    await task.run(ENV);
+    await runTask(task);
     expect(refreshExpiring).toHaveBeenCalledWith(50);
     expect(deleteExpiredOrConsumed).toHaveBeenCalledWith(expect.any(Number), 500);
   });
@@ -65,7 +80,19 @@ describe('cron tasks', () => {
     const pruneOlderThan = vi.fn(async () => 4);
     const factory = fakeScope({ UsageService: { pruneOlderThan } });
     const task = new UsagePruneTask(factory);
-    await task.run(ENV);
+    await runTask(task);
     expect(pruneOlderThan).toHaveBeenCalledWith(expect.any(Number), 500);
+  });
+
+  it('registers the reset and prune tasks before the health tasks that read their results', () => {
+    const registry = createTaskRegistry(fakeScope({}));
+    expect(registry.phases()).toEqual([1, 2]);
+    expect(registry.tasksForPhase(1).map((t) => t.constructor.name)).toEqual([
+      'GatewayKeyPruningTask',
+      'UsageResetTask',
+      'SearchUsageResetTask',
+      'CodexTokenRefreshTask',
+    ]);
+    expect(registry.tasksForPhase(2).map((t) => t.constructor.name)).toEqual(['KeyHealthTask', 'SearchKeyHealthTask', 'UsagePruneTask']);
   });
 });
