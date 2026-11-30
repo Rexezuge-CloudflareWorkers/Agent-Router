@@ -33,7 +33,7 @@ function harness(overrides: Record<string, unknown> = {}): Harness {
 }
 
 // eslint-disable-next-line unicorn/prefer-options-parameter -- a test helper: the harness is the third argument at every call site for readability
-async function call(path: string, init?: RequestInit, { env }: Pick<Harness, 'env'> = harness()): Promise<Response> {
+async function call(path: string, init?: RequestInit, { env }: Harness = harness()): Promise<Response> {
   const ctx = { waitUntil: vi.fn(), passThroughOnException: vi.fn() } as unknown as ExecutionContext;
   return new AgentRouterWorker().fetch(new Request(`${ORIGIN}${path}`, init), env, ctx);
 }
