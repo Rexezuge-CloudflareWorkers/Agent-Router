@@ -12,7 +12,7 @@ Scope: Wrangler bindings, build output, env vars. Parent index: `../../../AGENTS
 
 ## Required vars (no defaults)
 
-`POLICY_AUD`, `TEAM_DOMAIN` — Cloudflare Access JWT verification (`AccessAuthService`). No default; requests fail without them (except `DEMO_MODE`/`DEV_AUTH_EMAIL` bypass).
+`POLICY_AUD`, `TEAM_DOMAIN` — Cloudflare Access JWT verification (the kit's `accessAuth`). No default; requests fail without them (except `DEMO_MODE`/`DEV_AUTH_EMAIL` bypass).
 
 ## Local-only (no default, not in `ConfigurationDefaults.ts`)
 

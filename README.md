@@ -6,7 +6,7 @@ OpenRouter-style LLM gateway on Cloudflare Workers + D1 (`@agent-router/monorepo
 - **Key pools**: each provider holds many upstream keys with admin-set `tokenLimit`/`requestLimit` caps, `priority` ordering, and monthly `resetInDays` rollover. Secrets are AES-GCM encrypted (Secrets Store `PROVIDER_KEYS_ENCRYPTION_SECRET` for static keys, `CODEX_OAUTH_ENCRYPTION_SECRET` for Codex OAuth tokens) and never returned by the API (hint only).
 - **Failover**: transparent in-request retry — upstream `429/5xx`/network errors mark the key cooling (exponential backoff) and retry on the next key (up to `PROXY_MAX_ATTEMPTS`). Clients only see `429 all_keys_exhausted` when the whole pool is down. Non-retryable `4xx` surfaces the upstream message with no failover.
 - **Usage**: per-request ledger (`usage_ledger`) with parsed token counts + `/user/usage/summary` and `/user/usage/ledger` readers.
-- **Auth**: `/user/*` via Cloudflare Access (`AccessAuthService`: DEMO→DEV→JWT→`ctx.access` fallback; never trust `Cf-Access-Authenticated-User-Email`); users auto-provisioned with globally-unique usernames.
+- **Auth**: `/user/*` via Cloudflare Access (kit `accessAuth`: DEMO→DEV (allow-listed `ENVIRONMENT` only)→JWT; never trust `Cf-Access-Authenticated-User-Email`); users auto-provisioned with globally-unique usernames.
 - **Web**: Vite SPA served from the Worker — Dashboard (endpoint docs), Providers (pools + usage bars + rotate/reset), Gateway Keys (mint/copy-once), Usage (totals + ledger), Settings (profile + language).
 - **Cron** (`*/10 * * * *`, `CronTasksWorker` DO): gateway-key prune, usage-reset rollover, failing-key auto-disable, ledger prune.
 
