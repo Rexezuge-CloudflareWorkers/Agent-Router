@@ -292,14 +292,19 @@ class CommandCodeService {
     }
     return input.endpoint === 'anthropic'
       ? new CommandCodeAnthropicTranslator(model, `msg_${UUIDUtil.getRandomUUID().slice(0, 12)}`)
-      : new CommandCodeResponsesTranslator(model, `resp_${UUIDUtil.getRandomUUID().slice(0, 12)}`, Math.floor(this.deps.now() / 1000));
+      : new CommandCodeResponsesTranslator(
+          model,
+          `resp_${UUIDUtil.getRandomUUID().slice(0, 12)}`,
+          Math.floor(this.deps.now() / 1000),
+          (input.body && typeof input.body === 'object' ? input.body : {}) as Record<string, unknown>,
+        );
   }
 
   private toChatBody(endpoint: CommandCodeEndpoint, body: unknown): unknown {
     if (endpoint === 'responses') {
-      const record = body as { store?: unknown; previous_response_id?: unknown } | null;
-      if (record && (record.store === true || record.previous_response_id)) {
-        throw new BadRequestError('Command Code does not support store or previous_response_id');
+      const record = body as { previous_response_id?: unknown } | null;
+      if (record?.previous_response_id) {
+        throw new BadRequestError('previous_response_id is not supported (this gateway is stateless); send the full input each turn');
       }
       return convertResponsesToChat(body);
     }

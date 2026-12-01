@@ -247,7 +247,8 @@
     "selectLanguage": "选择语言",
     "unknownLanguage": "未知",
     "webSearch": "网页搜索",
-    "webSearchDescription": "选择网页搜索在所有网关请求中的工作方式。",
+    "webSearchExperimental": "早期实验性",
+    "webSearchDescription": "早期实验性功能。选择网页搜索在所有网关请求中的工作方式。",
     "webSearchModeLabel": "模式",
     "webSearchMode": {
       "none": "关闭",

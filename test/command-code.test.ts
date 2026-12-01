@@ -19,6 +19,13 @@ function ndjson(events: unknown[]): string {
   return `${events.map((event) => JSON.stringify(event)).join('\n')}\n`;
 }
 
+function framesOf(output: string): Array<Record<string, unknown>> {
+  return output
+    .split('\n')
+    .filter((line) => line.startsWith('data: '))
+    .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>);
+}
+
 function serviceFetch(body: string): typeof fetch {
   return vi.fn(
     async () => new Response(body, { status: 200, headers: { 'content-type': 'application/x-ndjson' } }),
@@ -208,7 +215,96 @@ describe('Command Code events and translators', () => {
       ...responses.finalize(),
     ].join('');
     expect(responsesOutput).toContain('event: response.output_text.delta');
+    expect(responsesOutput).toContain('event: response.content_part.added');
+    expect(responsesOutput).toContain('event: response.content_part.done');
+    expect(responsesOutput).toContain('event: response.output_item.done');
     expect(responsesOutput).toContain('event: response.completed');
+  });
+
+  it('emits a monotonically increasing sequence_number on every Responses event', () => {
+    const responses = new CommandCodeResponsesTranslator('m', 'resp_1', 1);
+    const frames = framesOf(
+      [
+        ...responses.start(),
+        ...responses.feed({ type: 'reasoning-delta', text: 'think' }),
+        ...responses.feed({ type: 'text-delta', text: 'Hi' }),
+        ...responses.feed({ type: 'finish', finishReason: 'stop', totalUsage: { inputTokens: 1, outputTokens: 1 } }),
+        ...responses.finalize(),
+      ].join(''),
+    );
+    expect(frames.map((frame) => frame.type)).toStrictEqual([
+      'response.created',
+      'response.in_progress',
+      'response.output_item.added',
+      'response.reasoning_summary_part.added',
+      'response.reasoning_summary_text.delta',
+      'response.reasoning_summary_text.done',
+      'response.reasoning_summary_part.done',
+      'response.output_item.done',
+      'response.output_item.added',
+      'response.content_part.added',
+      'response.output_text.delta',
+      'response.output_text.done',
+      'response.content_part.done',
+      'response.output_item.done',
+      'response.completed',
+    ]);
+    expect(frames.map((frame) => frame.sequence_number)).toStrictEqual(frames.map((_, index) => index));
+  });
+
+  it('emits reasoning summary and function-call completion events', () => {
+    const responses = new CommandCodeResponsesTranslator('m', 'resp_1', 1);
+    const frames = framesOf(
+      [
+        ...responses.feed({ type: 'reasoning-delta', text: 'think' }),
+        ...responses.feed({ type: 'tool-call', toolCallId: 'call_1', toolName: 'lookup', input: { q: 1 } }),
+        ...responses.feed({ type: 'finish', finishReason: 'tool_calls', totalUsage: { inputTokens: 1, outputTokens: 1 } }),
+        ...responses.finalize(),
+      ].join(''),
+    );
+    const types = frames.map((frame) => frame.type);
+    expect(types).toContain('response.reasoning_summary_text.delta');
+    expect(types).toContain('response.reasoning_summary_part.added');
+    expect(types).toContain('response.reasoning_summary_text.done');
+    expect(types).toContain('response.reasoning_summary_part.done');
+    expect(types).toContain('response.function_call_arguments.done');
+    expect(types).toContain('response.output_item.done');
+    expect(types).not.toContain('response.reasoning_text.delta');
+    expect(frames.at(-1)?.type).toBe('response.completed');
+  });
+
+  it('marks length and pause_turn finishes as incomplete', () => {
+    for (const [finishReason, reason] of [
+      ['length', 'max_output_tokens'],
+      ['pause_turn', 'pause_turn'],
+    ] as const) {
+      const responses = new CommandCodeResponsesTranslator('m', 'resp_1', 1);
+      const frames = framesOf(
+        [
+          ...responses.feed({ type: 'text-delta', text: 'Hi' }),
+          ...responses.feed({ type: 'finish', finishReason, totalUsage: { inputTokens: 1, outputTokens: 1 } }),
+          ...responses.finalize(),
+        ].join(''),
+      );
+      const terminal = frames.at(-1);
+      expect(terminal?.type).toBe('response.incomplete');
+      expect(terminal?.response).toMatchObject({ status: 'incomplete', incomplete_details: { reason } });
+      expect(responses.finalJson()).toMatchObject({ status: 'incomplete', incomplete_details: { reason } });
+    }
+  });
+
+  it('fails a zero-output Responses stream instead of reporting completion', () => {
+    const responses = new CommandCodeResponsesTranslator('m', 'resp_1', 1);
+    const frames = framesOf(
+      [
+        ...responses.start(),
+        ...responses.feed({ type: 'finish', finishReason: 'stop', totalUsage: { outputTokens: 0 } }),
+        ...responses.finalize(),
+      ].join(''),
+    );
+    expect(frames.at(-1)?.type).toBe('response.failed');
+    expect(frames.at(-1)?.response).toMatchObject({ status: 'failed', error: { code: 'rate_limit_error' } });
+    expect(frames.some((frame) => frame.type === 'response.completed')).toBe(false);
   });
 });
 
@@ -263,8 +359,33 @@ describe('CommandCodeService', () => {
     await expect(result.result.usagePromise).resolves.toMatchObject({ promptTokens: 5, completionTokens: 2 });
   });
 
-  it('rejects unsupported Responses state with a non-retryable 400', async () => {
+  it('rejects previous_response_id with a non-retryable 400', async () => {
     const svc = makeService(serviceFetch(''));
+    const result = await svc.call({
+      endpoint: 'responses',
+      baseUrl: null,
+      secret: 'user_key',
+      keyId: 'k1',
+      body: { model: 'gpt-5.4', input: 'hi', previous_response_id: 'resp_prev' },
+      incomingHeaders: {},
+      stream: false,
+    });
+    expect(result).toMatchObject({ ok: false, status: 400, retryable: false });
+  });
+
+  it('ignores store:true instead of rejecting the request', async () => {
+    const body = ndjson([
+      { type: 'text-delta', text: 'Hello' },
+      { type: 'finish', finishReason: 'stop', totalUsage: { inputTokens: 3, outputTokens: 2 } },
+    ]);
+    let sentBody: Record<string, unknown> | null = null;
+    const fetchImpl = vi.fn(async (_url: string, init: RequestInit) => {
+      const raw = typeof init.body === 'string' ? init.body : '';
+      const parsed = JSON.parse(raw) as { params?: { messages?: unknown } };
+      sentBody = parsed.params as Record<string, unknown>;
+      return new Response(body, { status: 200, headers: { 'content-type': 'application/x-ndjson' } });
+    }) as unknown as typeof fetch;
+    const svc = makeService(fetchImpl);
     const result = await svc.call({
       endpoint: 'responses',
       baseUrl: null,
@@ -274,7 +395,10 @@ describe('CommandCodeService', () => {
       incomingHeaders: {},
       stream: false,
     });
-    expect(result).toMatchObject({ ok: false, status: 400, retryable: false });
+    expect(result.ok).toBe(true);
+    const captured = sentBody as Record<string, unknown> | null;
+    expect(captured).not.toHaveProperty('store');
+    expect(JSON.stringify(captured?.messages)).toContain('hi');
   });
 
   it('keeps client disconnect and the total timeout bridged to a returned stream', async () => {
