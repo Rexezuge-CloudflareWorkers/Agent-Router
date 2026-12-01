@@ -40,7 +40,7 @@
     "@rexezuge/tooling": "catalog:",
     "@rexezuge/web": "catalog:",
     "@types/node": "26.6.10",
-    "@vitest/coverage-v8": "4.1.10",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.15.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-prettier": "5.5.7",
