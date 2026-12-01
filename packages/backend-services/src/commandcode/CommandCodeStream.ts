@@ -115,6 +115,7 @@ async function relayStream(options: StreamRelayOptions): Promise<StreamRelayResu
   let done = false;
   let finalized: string[] | null = null;
   const pending: string[] = [];
+  const early = translator.start?.() ?? [];
 
   const finalChunks = (): string[] => (finalized ??= translator.finalize());
   const push = (text: string): void => {
@@ -141,9 +142,11 @@ async function relayStream(options: StreamRelayOptions): Promise<StreamRelayResu
 
   // Drain only until the first upstream data. Waiting for rendered output here
   // made slow reasoning turns and non-output events look like a dead stream.
+  // Translators with a protocol preamble (`start`) skip the drain entirely so
+  // the client sees `response.created` before the upstream's first token.
   try {
     let sawData = false;
-    while (!done && pending.length === 0 && !sawData) {
+    while (early.length === 0 && !done && pending.length === 0 && !sawData) {
       const read = await readWithIdle(reader, idleMs, signal);
       done = read.done;
       if (!read.value?.byteLength) {
@@ -165,14 +168,14 @@ async function relayStream(options: StreamRelayOptions): Promise<StreamRelayResu
     };
   }
 
-  if (done && pending.length === 0) {
+  if (early.length === 0 && done && pending.length === 0) {
     flush(push);
     const failure = translator.failure();
     if (failure) return relayFailure(failure);
   }
   // A chat-shaped error event produces no rendered chunk: surface it instead
   // of letting the idle timer mask the real upstream failure.
-  if (pending.length === 0 && translator.accumulator.error) {
+  if (early.length === 0 && pending.length === 0 && translator.accumulator.error) {
     const failure = translator.failure();
     if (failure) return relayFailure(failure);
   }
@@ -220,6 +223,7 @@ async function relayStream(options: StreamRelayOptions): Promise<StreamRelayResu
         enqueue(text);
       };
 
+      for (const chunk of early) enqueue(chunk);
       for (const chunk of pending) enqueue(chunk);
       pending.length = 0;
 
@@ -253,7 +257,12 @@ async function relayStream(options: StreamRelayOptions): Promise<StreamRelayResu
           const idle = isIdle(error);
           const message = error instanceof Error ? error.message : 'Upstream stream failed';
           const type = translator.accumulator.error?.status === 429 ? 'rate_limit_error' : 'upstream_error';
-          enqueue(`data: ${JSON.stringify({ error: { message, type }, ...(idle && { code: STREAM_IDLE_CODE }), retry_after: 10 })}\n\n`);
+          const protocolFrames = translator.errorEvent?.(message);
+          if (protocolFrames) {
+            for (const frame of protocolFrames) enqueue(frame);
+          } else {
+            enqueue(`data: ${JSON.stringify({ error: { message, type }, ...(idle && { code: STREAM_IDLE_CODE }), retry_after: 10 })}\n\n`);
+          }
           resolveUsage({ ...usageOf(translator.accumulator), failed: true });
           close();
         }

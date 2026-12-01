@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { loadWebSearchSettings, saveWebSearchSettings } from '../../services/webSearchService';
 import { listSearchProviderKeys, listSearchProviders } from '../../services/searchProviderService';
 import type { SearchProvider, WebSearchMode, WebSearchSettings } from '../../types';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { Card, CardDescription, CardHeader, CardTitle } from '../ui/Card';
 import { Field, Select } from '../ui/Input';
@@ -71,9 +72,12 @@ export function WebSearchSettingsCard({ showNotice }: { showNotice: (type: 'succ
     <Card>
       <CardHeader>
         <div>
-          <CardTitle>{t('settings.webSearch', 'Web Search')}</CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <CardTitle>{t('settings.webSearch', 'Web Search')}</CardTitle>
+            <Badge variant="warning">{t('settings.webSearchExperimental', 'Early Experimental')}</Badge>
+          </div>
           <CardDescription>
-            {t('settings.webSearchDescription', 'Choose how web search works for all your gateway requests.')}
+            {t('settings.webSearchDescription', 'Early experimental. Choose how web search works for all your gateway requests.')}
           </CardDescription>
         </div>
       </CardHeader>

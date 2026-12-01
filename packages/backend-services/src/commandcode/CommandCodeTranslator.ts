@@ -3,12 +3,16 @@ import type { CommandCodeEvent, CommandCodeMappedError } from '@agent-router/pro
 
 interface CommandCodeTranslator {
   readonly accumulator: CommandCodeAccumulator;
+  // Optional protocol preamble emitted as soon as the upstream responds.
+  start?(): string[];
   feed(event: CommandCodeEvent): string[];
   finalize(): string[];
   finalJson(): Record<string, unknown>;
-  /** Set when `finalize` should not be written to the client because the upstream
-  stream failed before any output. */
+  // Set when `finalize` should not be written to the client because the upstream
+  // stream failed before any output.
   failure(): CommandCodeMappedError | { status: number; type: string; message: string } | null;
+  // Optional protocol-specific frame for a fatal stream error.
+  errorEvent?(message: string): string[];
 }
 
 function sse(event: string | null, data: unknown): string {

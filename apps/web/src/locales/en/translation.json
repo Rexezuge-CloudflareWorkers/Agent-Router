@@ -247,7 +247,8 @@
     "selectLanguage": "Select Language",
     "unknownLanguage": "Unknown",
     "webSearch": "Web Search",
-    "webSearchDescription": "Choose how web search works for all your gateway requests.",
+    "webSearchExperimental": "Early Experimental",
+    "webSearchDescription": "Early experimental. Choose how web search works for all your gateway requests.",
     "webSearchModeLabel": "Mode",
     "webSearchMode": {
       "none": "Off",

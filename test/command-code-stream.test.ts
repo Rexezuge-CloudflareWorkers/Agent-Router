@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { relayStream } from '@agent-router/backend-services/commandcode/CommandCodeStream';
+import { CommandCodeResponsesTranslator } from '@agent-router/backend-services/commandcode/CommandCodeResponsesTranslator';
 import { CommandCodeAccumulator } from '@agent-router/provider-clients/commandcode/CommandCodeEvents';
 import type { CommandCodeEvent } from '@agent-router/provider-clients/commandcode/CommandCodeTypes';
 import type { CommandCodeTranslator } from '@agent-router/backend-services/commandcode/CommandCodeTranslator';
@@ -76,6 +77,51 @@ describe('relayStream', () => {
     expect(usage.promptTokens).toBe(3);
     expect(usage.completionTokens).toBe(2);
     expect(usage.estimated).toBe(false);
+  });
+
+  it('emits a protocol preamble before reading the upstream for early-start translators', async () => {
+    const upstream = new Response(
+      new ReadableStream<Uint8Array>({
+        start() {
+          // Connected but silent: the preamble must not wait for a token.
+        },
+      }),
+    );
+    const result = await relayStream({
+      upstream,
+      translator: new CommandCodeResponsesTranslator('m', 'resp_1', 1),
+      signal: new AbortController().signal,
+      idleMs: 10_000,
+      heartbeatMs: 0,
+      usageOf,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const reader = result.bodyStream.getReader();
+    const first = await reader.read();
+    const second = await reader.read();
+    const text = new TextDecoder().decode(first.value) + new TextDecoder().decode(second.value);
+    expect(text).toContain('event: response.created');
+    expect(text).toContain('event: response.in_progress');
+    expect(text).toContain('"sequence_number":0');
+    await reader.cancel();
+  });
+
+  it('fails an early-started empty Responses stream instead of completing it', async () => {
+    const result = await relayStream({
+      upstream: new Response(sseStream(['{"type":"finish","finishReason":"stop","totalUsage":{"outputTokens":0}}\n'])),
+      translator: new CommandCodeResponsesTranslator('m', 'resp_1', 1),
+      signal: new AbortController().signal,
+      idleMs: 1000,
+      heartbeatMs: 0,
+      usageOf,
+    });
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const text = await new Response(result.bodyStream).text();
+    expect(text).toContain('event: response.failed');
+    expect(text).not.toContain('event: response.completed');
+    expect((await result.usagePromise).failed).toBeUndefined();
   });
 
   it('reports a stream that ends before any output as a failure', async () => {
