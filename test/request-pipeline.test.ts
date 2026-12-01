@@ -156,7 +156,7 @@ describe('/user/* mutations', () => {
   it('creates a gateway key through the contract and answers the key once', async () => {
     const { db, env } = harness();
     const response = await call('/user/gateway-keys', json({ name: 'ci', expiresInDays: 7 }, { origin: ORIGIN }), { db, env });
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(201);
     const created = (await response.json()) as { key: string; name: string; prefix: string };
     expect(created.key.startsWith('ar_')).toBe(true);
     expect(created.name).toBe('ci');
@@ -172,6 +172,36 @@ describe('gateway surface', () => {
   it('answers 401 without a gateway key', async () => {
     const response = await call('/v1/chat/completions', json({ model: 'm', messages: [] }));
     expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ error: { type: 'authentication_error' } });
+  });
+
+  it('answers a missing key in the OpenAI error body on /v1/* and keeps the kit status', async () => {
+    const response = await call('/v1/models');
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      error: { message: 'A valid gateway key is required.', type: 'authentication_error', code: 'unauthorized' },
+    });
+  });
+
+  it('answers a missing key in the Anthropic error body on /anthropic/*', async () => {
+    const response = await call('/anthropic/v1/messages', json({ model: 'm' }));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      type: 'error',
+      error: { type: 'authentication_error', message: 'A valid gateway key is required.' },
+    });
+  });
+
+  it('answers a missing key in the Gemini error body on /gemini/*', async () => {
+    const response = await call('/gemini/v1beta/models/gemini:generateContent', json({ contents: [] }));
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({
+      error: { code: 401, status: 'UNAUTHENTICATED', message: 'A valid gateway key is required.' },
+    });
+  });
+
+  it('keeps the family envelope on the management surface', async () => {
+    const response = await call('/user/me', {}, harness({ ENVIRONMENT: 'production' }));
     expect(await response.json()).toMatchObject({ Exception: { Type: 'Unauthorized' } });
   });
 
@@ -284,7 +314,11 @@ describe('the SPA shell', () => {
     const response = await call('/providers');
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
-    expect(response.headers.get('content-security-policy')).toContain("frame-ancestors 'none'");
+    const policy = response.headers.get('content-security-policy') ?? '';
+    expect(policy).toContain("frame-ancestors 'none'");
+    // The strict kit default: the shell carries no inline script, so script-src is 'self' and never 'unsafe-inline'.
+    expect(policy).toMatch(/script-src 'self'(;|$)/);
+    expect(policy).not.toMatch(/script-src[^;]*'unsafe-inline'/);
   });
 
   it('answers an unknown path with the not-found envelope', async () => {

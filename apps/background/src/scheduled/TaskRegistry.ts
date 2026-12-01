@@ -1,12 +1,22 @@
 import { TimestampUtil } from '@rexezuge/shared';
 import { Tokens, createRequestScope } from '@agent-router/backend-services/composition';
 import { AbstractScheduledTask, TaskRegistry } from '@rexezuge/runtime';
-import type { ScheduledControllerLike } from '@rexezuge/runtime';
+import type { ScheduledControllerLike, TaskLogger } from '@rexezuge/runtime';
 import { ConfigurationManager } from '@agent-router/backend-runtime/config';
-import { createRedactedLogger } from '@agent-router/backend-runtime/di';
+import { createRedactedLogger, createRedactedTaskLogger } from '@agent-router/backend-runtime/di';
 import type { Container } from '@agent-router/backend-runtime/di';
 
 const logger = createRedactedLogger('CronTasks');
+
+/**
+Base of every task here: the kit's default task logger is pattern-redacted (since 1.22.1), but this repo is stricter (no object or
+error message is logged), so the port is routed through the strict logger instead.
+*/
+abstract class StrictLoggingTask extends AbstractScheduledTask<Env> {
+  protected override logger(): TaskLogger {
+    return createRedactedTaskLogger('CronTasks');
+  }
+}
 
 /**
 Phase 1 (token refresh, quota reset, key prune) finishes before phase 2 (health disable, ledger prune) reads its results.
@@ -19,7 +29,7 @@ unit-tested against a fake scope instead of real D1. */
 type ScopeFactory = (env: Env) => Container;
 const defaultScopeFactory: ScopeFactory = (env) => createRequestScope(env);
 
-class GatewayKeyPruningTask extends AbstractScheduledTask<Env> {
+class GatewayKeyPruningTask extends StrictLoggingTask {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
@@ -34,7 +44,7 @@ class GatewayKeyPruningTask extends AbstractScheduledTask<Env> {
   }
 }
 
-class UsageResetTask extends AbstractScheduledTask<Env> {
+class UsageResetTask extends StrictLoggingTask {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
@@ -47,7 +57,7 @@ class UsageResetTask extends AbstractScheduledTask<Env> {
   }
 }
 
-class SearchUsageResetTask extends AbstractScheduledTask<Env> {
+class SearchUsageResetTask extends StrictLoggingTask {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
@@ -60,7 +70,7 @@ class SearchUsageResetTask extends AbstractScheduledTask<Env> {
   }
 }
 
-class KeyHealthTask extends AbstractScheduledTask<Env> {
+class KeyHealthTask extends StrictLoggingTask {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
@@ -74,7 +84,7 @@ class KeyHealthTask extends AbstractScheduledTask<Env> {
   }
 }
 
-class SearchKeyHealthTask extends AbstractScheduledTask<Env> {
+class SearchKeyHealthTask extends StrictLoggingTask {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
@@ -88,7 +98,7 @@ class SearchKeyHealthTask extends AbstractScheduledTask<Env> {
   }
 }
 
-class UsagePruneTask extends AbstractScheduledTask<Env> {
+class UsagePruneTask extends StrictLoggingTask {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }
@@ -104,7 +114,7 @@ class UsagePruneTask extends AbstractScheduledTask<Env> {
   }
 }
 
-class CodexTokenRefreshTask extends AbstractScheduledTask<Env> {
+class CodexTokenRefreshTask extends StrictLoggingTask {
   public constructor(private readonly scopeFactory: ScopeFactory = defaultScopeFactory) {
     super();
   }

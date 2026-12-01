@@ -1,36 +1,44 @@
-import { consoleSink, createLogger } from '@rexezuge/runtime';
-import type { LogLevel, LogSink, Logger } from '@rexezuge/runtime';
+import { createLogger } from '@rexezuge/runtime';
+import type { Logger, TaskLogger } from '@rexezuge/runtime';
 
 const REPO = 'Rexezuge-CloudflareWorkers/Agent-Router';
 
 /**
-What a log argument may become. Strings and numbers pass through (call sites log static text and counts); an
-`Error` is reduced to its class name, because an upstream failure can carry a provider key, a bearer token or a
-request body; every other object is replaced by a marker instead of being serialised.
+Credential shapes this product handles that the kit's default value patterns miss. The kit redacts `sk-` keys of 16+
+characters, bearer tokens, JWTs and `name=value` pairs with a sensitive name; these are added through the kit's
+`patterns` option (a consumer can add patterns but never remove a default).
 
-`createLogger` has no redaction of its own (it forwards every argument to its sink), so this sink is where the
-guarantee that an upstream credential never reaches the log lives.
+- every `sk-` / `sk-ant-` provider key regardless of length (the kit's pattern needs 16+ characters);
+- `ar_…` gateway keys minted by `GatewayKeyService`;
+- Google `AIza…` API keys used for Gemini.
 */
-function redactArgument(value: unknown): unknown {
-  if (value === null || value === undefined) return value;
-  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return value;
-  if (value instanceof Error) return `[${value.name}]`;
-  return '[redacted object]';
-}
-
-const redactingSink: LogSink = (level: LogLevel, message: string, args: readonly unknown[]): void => {
-  consoleSink(
-    level,
-    message,
-    args.map((argument) => redactArgument(argument)),
-  );
-};
+const EXTRA_REDACTION_PATTERNS: readonly RegExp[] = [/\bsk-[\w-]+/g, /\bar_[0-9a-f]{16,}/gi, /\bAIza[\w-]{20,}/g];
 
 /**
-The family logger with the redacting sink. Every Agent-Router log line goes through here.
+The kit's strict (allowlist) redaction: every non-primitive log argument becomes `[redacted object]`, an `Error` becomes
+`[Name]`, and strings (the message included) are pattern-redacted with the kit's defaults plus the extra patterns. The
+gateway relays user prompts and provider payloads, and an upstream failure can carry a key or a request body, so an object
+or an error message is never serialised, whatever keys it happens to use.
+*/
+const STRICT_REDACTION = { mode: 'strict', patterns: EXTRA_REDACTION_PATTERNS } as const;
+
+/**
+The family logger in strict mode. Every Agent-Router logger that is not the API request logger goes through here; the
+request logger gets the same options from `createApiApp`'s `logger: { redaction }` (see `AgentRouterWorker`).
 */
 function createRedactedLogger(namespace: string, env?: unknown): Logger {
-  return createLogger(namespace, REPO, env, redactingSink);
+  return createLogger(namespace, REPO, env, { redaction: STRICT_REDACTION });
 }
 
-export { createRedactedLogger, redactArgument, redactingSink };
+/**
+The strict logger as the kit's `AbstractScheduledTask#logger` port (`(level, message)`). The kit's default is redacted
+too (pattern-based, since 1.22.1), but this repo's is stricter, so every scheduled task overrides the port with this.
+*/
+function createRedactedTaskLogger(namespace: string): TaskLogger {
+  const logger = createRedactedLogger(namespace);
+  return (level, message) => {
+    logger[level](message);
+  };
+}
+
+export { createRedactedLogger, createRedactedTaskLogger, EXTRA_REDACTION_PATTERNS, STRICT_REDACTION };

@@ -1,22 +1,22 @@
-import { registerContract } from '@rexezuge/http/hono';
+import type { RawRoutes } from '@rexezuge/http/hono';
 import { gatewayKeysContract, userContract } from '@agent-router/contracts';
 import { Tokens } from '@agent-router/backend-services/composition';
 import { getScope } from '@/middleware';
-import type { ApiApp } from '@/types';
+import type { ApiVariables } from '@/types';
 
 /**
 The endpoints defined once in `@agent-router/contracts` and shared with the SPA: the account and the gateway keys.
 Handlers return the response's data; the kit validates the request, answers errors in the family envelope and
 documents each endpoint (with its security scheme) at `/docs`.
 */
-function registerContractRoutes(app: ApiApp): void {
-  registerContract(app, userContract, {
+function registerContractRoutes(routes: RawRoutes<Env, ApiVariables>): void {
+  routes.registerContract(userContract, {
     getCurrentUser: async (_input, c) => getScope(c).get(Tokens.UserService).getProfileByEmail(c.get('AuthenticatedUserEmailAddress')),
     renameUsername: async ({ body }, c) =>
       getScope(c).get(Tokens.UserService).renameUsername(c.get('AuthenticatedUserEmailAddress'), body.username),
   });
 
-  registerContract(app, gatewayKeysContract, {
+  routes.registerContract(gatewayKeysContract, {
     listGatewayKeys: async (_input, c) => ({
       keys: await getScope(c).get(Tokens.GatewayKeyService).listKeys(c.get('AuthenticatedUserEmailAddress')),
     }),

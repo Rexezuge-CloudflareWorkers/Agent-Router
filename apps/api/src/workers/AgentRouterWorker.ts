@@ -1,11 +1,13 @@
 import { isD1DailyLimitError } from '@rexezuge/d1';
 import { createApiApp } from '@rexezuge/http/hono';
+import type { BodyLimitPolicy } from '@rexezuge/http/hono';
 import { AbstractEntrypointWorker } from '@rexezuge/runtime';
 import { AppConfiguration } from '@agent-router/backend-runtime/config';
-import { createRedactedLogger } from '@agent-router/backend-runtime/di';
+import { createRedactedLogger, STRICT_REDACTION } from '@agent-router/backend-runtime/di';
 import { SPA_HTML } from '@/generated/spa-shell';
 import { gatewayAuthentication, scopeMiddleware, userAuthentication } from '@/middleware';
 import type { ApiApp, ApiVariables } from '@/types';
+import { GATEWAY_ERROR_SHAPES } from './gatewayErrorShapes';
 import { registerContractRoutes } from './routes/ContractRoutes';
 import { registerProviderRoutes } from './routes/ProviderRoutes';
 import { registerProxyRoutes } from './routes/ProxyRoutes';
@@ -30,26 +32,36 @@ const SPA_PATHS: ReadonlySet<string> = new Set(['/', '/settings', '/providers', 
 The proxied request ceiling the guard enforces at the edge. The services enforce the exact per-provider limit
 (`PROXY_MAX_BODY_BYTES`, or `COMMAND_CODE_MAX_BODY_BYTES` for Command Code) once the provider is known, so the guard
 takes the larger of the two, and only on the three proxy prefixes: every other path keeps the 1 MiB default.
+
+The kit calls this once per request with the request's bindings, so the app itself does not depend on `env`.
 */
-function proxyBodyCeiling(env: Env): number {
+function bodyLimits(env: Env): BodyLimitPolicy {
   const config = AppConfiguration.fromEnv(env);
-  return Math.max(config.getProxyMaxBodyBytes(), config.getCommandCodeMaxBodyBytes());
+  const ceiling = Math.max(config.getProxyMaxBodyBytes(), config.getCommandCodeMaxBodyBytes());
+  return {
+    default: DEFAULT_MAX_BODY_BYTES,
+    paths: [
+      { match: '/v1/', maxBytes: ceiling },
+      { match: '/anthropic/', maxBytes: ceiling },
+      { match: '/gemini/', maxBytes: ceiling },
+    ],
+  };
 }
 
 /**
-Builds the API app for one deployment's environment.
-
-The hardening ceiling comes from `env` (a deployment may raise `COMMAND_CODE_MAX_BODY_BYTES`), which does not exist in
-the constructor, so the app is built on the first request and reused for the isolate's lifetime.
+Builds the API app. Nothing in it needs the deployment's environment at construction time: the body ceiling, the
+allowed origins and the auth settings are all resolvers the kit evaluates per request.
 */
-function buildApp(env: Env): ApiApp {
-  const logger = createRedactedLogger('api', env);
-  const ceiling = proxyBodyCeiling(env);
+function buildApp(): ApiApp {
+  // Only `error` is logged through this one, and `error` is always enabled, so it needs no environment for its level.
+  const logger = createRedactedLogger('api');
   return createApiApp<Env, ApiVariables>({
-    // The kit's request logger. The redacting sink drops Error detail and objects: an upstream failure can carry a
-    // provider key or a bearer token, and none of it may reach the log.
-    logger: (runtimeEnv) => createRedactedLogger('api', runtimeEnv),
+    // The kit's request logger in strict (allowlist) mode plus this repo's credential patterns: an upstream failure
+    // can carry a provider key, a bearer token or a prompt, and none of it may reach the log.
+    logger: { redaction: STRICT_REDACTION },
     errors: {
+      // Each gateway family answers a kit-owned rejection (401, 429, ...) in its provider's own error body.
+      shapes: GATEWAY_ERROR_SHAPES,
       dailyLimit: isD1DailyLimitError,
       reportUnhandled: (error, context) => logger.error(`Responding with a ${context.status} (${context.method} ${context.route})`, error),
     },
@@ -68,14 +80,7 @@ function buildApp(env: Env): ApiApp {
     hardening: {
       // Guards stay on everywhere. The one loosening is a larger ceiling on the proxy prefixes: prompts, images and
       // tool results are far bigger than a management call, and their exact limit is enforced per provider downstream.
-      maxBodyBytes: {
-        default: DEFAULT_MAX_BODY_BYTES,
-        paths: [
-          { match: '/v1/', maxBytes: ceiling },
-          { match: '/anthropic/', maxBytes: ceiling },
-          { match: '/gemini/', maxBytes: ceiling },
-        ],
-      },
+      maxBodyBytes: bodyLimits,
       // A deployment may serve the SPA from its Pages origin; trust exactly the configured site, never a wildcard.
       origin: {
         allowedOrigins: (runtimeEnv: Env) => [AppConfiguration.fromEnv(runtimeEnv).getSiteUrl()].filter((origin) => origin !== ''),
@@ -101,10 +106,11 @@ function buildApp(env: Env): ApiApp {
       { path: '/user/search-providers/*', keyPrefix: 'search-providers', windowMs: PROXY_WINDOW_MS, max: 60 },
       { path: '/user/settings/web-search', keyPrefix: 'web-search-settings', windowMs: PROXY_WINDOW_MS, max: 30 },
     ],
-    routes: (app, { hono }) => {
+    routes: (_app, raw) => {
+      const { hono } = raw;
       hono.get('/health', (c) => c.json({ ok: true, service: 'agent-router' }));
 
-      registerContractRoutes(app);
+      registerContractRoutes(raw);
 
       // TODO(contracts): the routes below move to @agent-router/contracts group by group; see docs/agents/contracts-todo.md.
       registerProviderRoutes(hono);
@@ -124,11 +130,10 @@ function buildApp(env: Env): ApiApp {
 }
 
 class AgentRouterWorker extends AbstractEntrypointWorker {
-  private built: { readonly app: ApiApp } | null = null;
+  private readonly app: ApiApp = buildApp();
 
   protected onRequest(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    this.built ??= { app: buildApp(env) };
-    return Promise.resolve(this.built.app.fetch(request, env, ctx));
+    return Promise.resolve(this.app.fetch(request, env, ctx));
   }
 
   /**
