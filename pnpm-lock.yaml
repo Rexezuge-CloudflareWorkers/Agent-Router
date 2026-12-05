@@ -22,8 +22,8 @@ catalogs:
       specifier: 1.22.1
       version: 1.22.1
     '@rexezuge/i18n':
-      specifier: 1.22.1
-      version: 1.22.1
+      specifier: 2.0.0
+      version: 2.0.0
     '@rexezuge/runtime':
       specifier: 1.22.1
       version: 1.22.1
@@ -64,7 +64,7 @@ importers:
         version: 1.22.1(chanfana@3.7.0)(hono@4.13.22)(zod@4.6.7)
       '@rexezuge/i18n':
         specifier: 'catalog:'
-        version: 1.22.1
+        version: 2.0.0
       '@rexezuge/runtime':
         specifier: 'catalog:'
         version: 1.22.1
@@ -1487,8 +1487,8 @@ packages:
       zod:
         optional: true
 
-  '@rexezuge/i18n@1.22.1':
-    resolution: {integrity: sha512-BaG0X9Qkvxdrl3EJS4Kijp9r9Bgx/v+Ib0TVT5nw7GwhrrQzY3kL51MLNZf5f7dq4eMyL82mnQDCeAjeTU/FVg==}
+  '@rexezuge/i18n@2.0.0':
+    resolution: {integrity: sha512-CLJlOyw3YfvGxoTwDZB9uGIGAI5MGWBWX65BemELMDMtCTfg98b76wQHk6OnllNrRdrQPiRnLYlnau6PCU+XMA==}
 
   '@rexezuge/identity@1.22.1':
     resolution: {integrity: sha512-fmO5H94hAzi4rMweJ2zxJ/c003NVMTp9xmDfmTW9zH/lfQ3NBTkjVwOGFVKBllxQhuMWR7qvdzKscld3QMbh+A==}
@@ -4353,7 +4353,7 @@ snapshots:
       hono: 4.13.22
       zod: 4.6.7
 
-  '@rexezuge/i18n@1.22.1': {}
+  '@rexezuge/i18n@2.0.0': {}
 
   '@rexezuge/identity@1.22.1':
     dependencies:
