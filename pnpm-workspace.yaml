@@ -25,4 +25,4 @@ catalog:
   '@rexezuge/shared': 1.22.1
   '@rexezuge/testing': 1.22.1
   '@rexezuge/tooling': 1.22.1
-  '@rexezuge/web': 1.22.1
+  '@rexezuge/web': 2.0.0

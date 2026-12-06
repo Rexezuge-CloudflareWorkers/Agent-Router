@@ -37,8 +37,8 @@ catalogs:
       specifier: 1.22.1
       version: 1.22.1
     '@rexezuge/web':
-      specifier: 1.22.1
-      version: 1.22.1
+      specifier: 2.0.0
+      version: 2.0.0
 
 importers:
 
@@ -79,7 +79,7 @@ importers:
         version: 1.22.1(chanfana@3.7.0)(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-prettier@5.5.7(eslint-config-prettier@10.1.8(eslint@10.15.0(jiti@2.7.0)))(eslint@10.15.0(jiti@2.7.0))(prettier@3.10.1))(eslint-plugin-regexp@3.3.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-sonarjs@4.2.3(eslint@10.15.0(jiti@2.7.0)))(eslint-plugin-unicorn@80.0.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.15.0(jiti@2.7.0))(globals@17.14.0)(hono@4.13.22)(jsonc-parser@3.3.1)(prettier@3.10.1)(typescript-eslint@8.74.0(eslint@10.15.0(jiti@2.7.0))(typescript@6.0.3))(typescript@6.0.3)(vitest@4.1.11)(zod@4.6.7)
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
+        version: 2.0.0(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
       '@types/node':
         specifier: 26.6.10
         version: 26.6.10
@@ -234,7 +234,7 @@ importers:
         version: 5.3.0
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
+        version: 2.0.0(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -457,7 +457,7 @@ importers:
         version: 1.22.1(chanfana@3.7.0)(hono@4.13.22)(zod@4.6.7)
       '@rexezuge/web':
         specifier: 'catalog:'
-        version: 1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
+        version: 2.0.0(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)
       hono:
         specifier: 4.13.22
         version: 4.13.22
@@ -1467,11 +1467,22 @@ packages:
       zod:
         optional: true
 
+  '@rexezuge/contracts@2.0.0':
+    resolution: {integrity: sha512-7gBe4CMmbt5BBIaQhk/ZaTCdmBJEAr6IFpIls8YqG+qIWXfLPNeVf6tKA3tB+KjV6HtgYtBV2n949h5RYcFntw==}
+    peerDependencies:
+      zod: ^4.4.3
+    peerDependenciesMeta:
+      zod:
+        optional: true
+
   '@rexezuge/d1@1.22.1':
     resolution: {integrity: sha512-JUrcusnpk7CTD7whxSO+ghGfO1lk0D7ZJG7nS3IIUyfQuFX04w9xjyn5aHcyIhAn0bjMZilnNL45ZjBv1aPMdw==}
 
   '@rexezuge/errors@1.22.1':
     resolution: {integrity: sha512-IxAkoVerf/zMNCfjE5lRWCvIKuYMFvuMB0SGhG2r8Ox/BOodKJ6NPyI0hAphHdevVUv8D9W9vQmK8WV+2AN91w==}
+
+  '@rexezuge/errors@2.0.0':
+    resolution: {integrity: sha512-JnprCrjzutqe1RqpABvZoyH4mmlcW4X02wbeL0BmGaMJ66irg+lZ7uVqkBJw4G6tUmBbsXWrF3vHYKMSxhG7Aw==}
 
   '@rexezuge/http@1.22.1':
     resolution: {integrity: sha512-mSygnmp69u+VUaJpLmSkEQ+494qSYnIctUs/Bk8u/+BciZ1whrFJXmeIK6MA4bdF1wiAfjjaUSQ1EJAVRilISA==}
@@ -1499,6 +1510,9 @@ packages:
   '@rexezuge/shared@1.22.1':
     resolution: {integrity: sha512-BvtdJNb5/W+0hSWquLCsYX8z5CCELGvE+Kq7f88TXa+LFYcQTPs2nKSjOXSdU8fJ3485hHNAryGnBtt2mc00XQ==}
 
+  '@rexezuge/shared@2.0.0':
+    resolution: {integrity: sha512-gFk2rlSjOWQ4iawny5QzO6rmpGhrx7fZuLvC7ZD2OTP4zLlZ+ENarTlJirP2JTl1Uh8xk+dP/+UcsUiiFQIjDQ==}
+
   '@rexezuge/testing@1.22.1':
     resolution: {integrity: sha512-eJsf5tkVsugbkuUZB97X5q2dKlkm3JnRYwZ10Q82OnLk9PKgRpBvJvZIXpMk+bYlABxG6+i/zrP/+Ax1MvHlOg==}
 
@@ -1518,8 +1532,8 @@ packages:
       typescript-eslint: ^8.0.0
       vitest: ^4.0.0
 
-  '@rexezuge/web@1.22.1':
-    resolution: {integrity: sha512-AEXhZI6VsIpKLVlY8ZNBUhhkHkCCvpx4Q7dN2q1KnBTX03lx3u/unpAnzN3oko3UPR6ahpbbDVoir7zlFdalTQ==}
+  '@rexezuge/web@2.0.0':
+    resolution: {integrity: sha512-6Q0oEY5U0p7SJR9AscYMATRBS5FTL3Nmvls6lX89lDuoLjIv4dY2k8WeCWFKNiseuSJfQuNJIC5HM726BoFMGg==}
     peerDependencies:
       i18next: ^26.0.0 || ^27.0.0
       lucide-react: ^1.49.0
@@ -4335,12 +4349,18 @@ snapshots:
     optionalDependencies:
       zod: 4.6.7
 
+  '@rexezuge/contracts@2.0.0(zod@4.6.7)':
+    optionalDependencies:
+      zod: 4.6.7
+
   '@rexezuge/d1@1.22.1':
     dependencies:
       '@rexezuge/errors': 1.22.1
       '@rexezuge/shared': 1.22.1
 
   '@rexezuge/errors@1.22.1': {}
+
+  '@rexezuge/errors@2.0.0': {}
 
   '@rexezuge/http@1.22.1(chanfana@3.7.0)(hono@4.13.22)(zod@4.6.7)':
     dependencies:
@@ -4366,6 +4386,8 @@ snapshots:
       '@rexezuge/shared': 1.22.1
 
   '@rexezuge/shared@1.22.1': {}
+
+  '@rexezuge/shared@2.0.0': {}
 
   '@rexezuge/testing@1.22.1(chanfana@3.7.0)(hono@4.13.22)(zod@4.6.7)':
     dependencies:
@@ -4398,11 +4420,11 @@ snapshots:
       - hono
       - zod
 
-  '@rexezuge/web@1.22.1(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)':
+  '@rexezuge/web@2.0.0(i18next@27.2.10(typescript@6.0.3))(lucide-react@1.80.0(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react-i18next@18.0.3(@types/react@19.3.3)(i18next@27.2.10(typescript@6.0.3))(react@19.3.1)(typescript@6.0.3))(react@19.3.1)(zod@4.6.7)':
     dependencies:
-      '@rexezuge/contracts': 1.22.1(zod@4.6.7)
-      '@rexezuge/errors': 1.22.1
-      '@rexezuge/shared': 1.22.1
+      '@rexezuge/contracts': 2.0.0(zod@4.6.7)
+      '@rexezuge/errors': 2.0.0
+      '@rexezuge/shared': 2.0.0
     optionalDependencies:
       i18next: 27.2.10(typescript@6.0.3)
       lucide-react: 1.80.0(@types/react@19.3.3)(react@19.3.1)
