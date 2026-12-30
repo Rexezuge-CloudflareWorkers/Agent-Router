@@ -103,20 +103,20 @@ function createRequestScope(env: RequestScopeEnv): Container {
   const searchProviderDAO = getDao<SearchProviderDAO>('SearchProviderDAO');
   const searchProviderKeyDAO = getDao<SearchProviderKeyDAO>('SearchProviderKeyDAO');
 
-  scope.bind(Tokens.UserService, () => new UserService(env as never, { userDAO }));
+  scope.bind(Tokens.UserService, () => new UserService(env, { userDAO }));
   scope.bind(
     Tokens.GatewayKeyService,
-    () => new GatewayKeyService(env as never, { gatewayKeyDAO, peakPreferenceDAO: gatewayKeyPeakPreferenceDAO, userDAO, config }),
+    () => new GatewayKeyService(env, { gatewayKeyDAO, peakPreferenceDAO: gatewayKeyPeakPreferenceDAO, userDAO, config }),
   );
-  scope.bind(Tokens.ProviderService, () => new ProviderService(env as never, { providerDAO, config }));
+  scope.bind(Tokens.ProviderService, () => new ProviderService(env, { providerDAO, config }));
   scope.bind(
     Tokens.ProviderKeyService,
-    () => new ProviderKeyService(env as never, { providerDAO, providerKeyDAO, masterKey: providerKeysKey, config }),
+    () => new ProviderKeyService(env, { providerDAO, providerKeyDAO, masterKey: providerKeysKey, config }),
   );
   scope.bind(
     Tokens.CodexOAuthService,
     () =>
-      new CodexOAuthService(env as never, {
+      new CodexOAuthService(env, {
         providerDAO,
         providerKeyDAO,
         deviceSessionDAO: codexSessionDAO,
@@ -124,10 +124,10 @@ function createRequestScope(env: RequestScopeEnv): Container {
         config,
       }),
   );
-  scope.bind(Tokens.CodexTokenService, () => new CodexTokenService(env as never, { providerKeyDAO, masterKey: codexOAuthKey, config }));
+  scope.bind(Tokens.CodexTokenService, () => new CodexTokenService(env, { providerKeyDAO, masterKey: codexOAuthKey, config }));
   scope.bind(
     Tokens.CommandCodeService,
-    () => new CommandCodeService(env as never, { config, keyStateDAO: commandCodeKeyStateDAO, salt: commandCodeSalt }),
+    () => new CommandCodeService(env, { config, keyStateDAO: commandCodeKeyStateDAO, salt: commandCodeSalt }),
   );
   // The router shares the container's singletons rather than minting its own,
   // so Codex refresh single-flight and Command Code fingerprint caching are
@@ -135,7 +135,7 @@ function createRequestScope(env: RequestScopeEnv): Container {
   scope.bind(
     Tokens.RouterService,
     () =>
-      new RouterService(env as never, {
+      new RouterService(env, {
         providerDAO,
         providerKeyDAO,
         usageDAO,
@@ -145,15 +145,12 @@ function createRequestScope(env: RequestScopeEnv): Container {
         commandCode: scope.get(Tokens.CommandCodeService),
       }),
   );
-  scope.bind(
-    Tokens.WebSearchSettingsService,
-    () => new WebSearchSettingsService(env as never, { dao: webSearchSettingsDAO, searchProviderDAO }),
-  );
-  scope.bind(Tokens.SearchProviderService, () => new SearchProviderService(env as never, { dao: searchProviderDAO, config }));
+  scope.bind(Tokens.WebSearchSettingsService, () => new WebSearchSettingsService(env, { dao: webSearchSettingsDAO, searchProviderDAO }));
+  scope.bind(Tokens.SearchProviderService, () => new SearchProviderService(env, { dao: searchProviderDAO, config }));
   scope.bind(
     Tokens.SearchProviderKeyService,
     () =>
-      new SearchProviderKeyService(env as never, {
+      new SearchProviderKeyService(env, {
         providerDAO: searchProviderDAO,
         keyDAO: searchProviderKeyDAO,
         masterKey: webSearchKey,
@@ -163,7 +160,7 @@ function createRequestScope(env: RequestScopeEnv): Container {
   scope.bind(
     Tokens.SearchKeyPoolService,
     () =>
-      new SearchKeyPoolService(env as never, {
+      new SearchKeyPoolService(env, {
         keyDAO: searchProviderKeyDAO,
         keyService: () => scope.get(Tokens.SearchProviderKeyService),
         config,
@@ -179,7 +176,7 @@ function createRequestScope(env: RequestScopeEnv): Container {
         commandCodeWebSearchEnabled: () => config.isCommandCodeWebSearchEnabled(),
       }),
   );
-  scope.bind(Tokens.UsageService, () => new UsageService(env as never, { usageDAO }));
+  scope.bind(Tokens.UsageService, () => new UsageService(env, { usageDAO }));
   scope.bind(Tokens.AppConfig, () => config);
 
   return scope;
