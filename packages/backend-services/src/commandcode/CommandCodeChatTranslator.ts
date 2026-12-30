@@ -58,6 +58,11 @@ class CommandCodeChatTranslator implements CommandCodeTranslator {
       }
       case 'finish': {
         this.finishEmitted = true;
+        // upstream_error is the connection-failure family: emitting it as a
+        // finish_reason chunk would either leak an illegal enum value to
+        // strict clients or lie that the answer completed. Emit nothing;
+        // finalize() reports it as a retryable error instead.
+        if (this.accumulator.finishReason === 'upstream_error') break;
         output.push(
           openAiChunk(
             this.id,

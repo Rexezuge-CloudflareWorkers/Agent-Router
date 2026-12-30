@@ -28,19 +28,49 @@ function jsonError(message: string, type: string, status: number, headers?: Reco
   return Response.json({ error: { message, type } }, { status, ...(headers && { headers }) });
 }
 
+interface UpstreamExtras {
+  upstreamCode?: string;
+  upstreamMinVersion?: string;
+  upstreamDocs?: string;
+  retryAfter?: number;
+}
+
+function errorWithUpstreamExtras(message: string, type: string, status: number, extras: UpstreamExtras): Response {
+  const error: Record<string, unknown> = { message, type };
+  if (extras.upstreamCode) error.code = extras.upstreamCode;
+  if (extras.upstreamMinVersion) error.minVersion = extras.upstreamMinVersion;
+  if (extras.upstreamDocs) error.docs = extras.upstreamDocs;
+  const body: Record<string, unknown> = { error };
+  if (typeof extras.retryAfter === 'number') body.retry_after = extras.retryAfter;
+  return Response.json(body, {
+    status,
+    ...(typeof extras.retryAfter === 'number' && { headers: { 'Retry-After': String(extras.retryAfter) } }),
+  });
+}
+
+function upstreamErrorType(status: number, code: string | undefined): string {
+  if (code === 'upgrade_required' || code === 'region_restricted') return code;
+  return status === 403 && !code ? 'permission_error' : 'upstream_error';
+}
+
 function errorResponse(error: unknown): Response {
   if (error instanceof RateLimitedError) {
     return jsonError(error.message, 'rate_limit_exceeded', 429, { 'Retry-After': '30' });
+  }
+  const extras = error as UpstreamExtras | null;
+  const hasExtras = Boolean(extras?.upstreamCode || extras?.upstreamMinVersion || extras?.upstreamDocs || extras?.retryAfter);
+  // An upstream status attached by the router wins over the carrying
+  // error's own catalog status (BadRequestError is always 400-shaped).
+  const statusCode = (error as { statusCode?: number } | null)?.statusCode;
+  if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 600) {
+    const message = error instanceof Error ? error.message : 'Upstream error';
+    const type = upstreamErrorType(statusCode, extras?.upstreamCode);
+    return hasExtras ? errorWithUpstreamExtras(message, type, statusCode, extras as UpstreamExtras) : jsonError(message, type, statusCode);
   }
   if (error instanceof ServiceError) {
     if (error.status === 400) return jsonError(error.message, 'invalid_request_error', 400);
     if (error.status === 404) return jsonError(error.message, 'not_found', 404);
     if (error.expose && error.status < 600) return jsonError(error.message, 'upstream_error', error.status);
-  }
-  const statusCode = (error as { statusCode?: number } | null)?.statusCode;
-  if (typeof statusCode === 'number' && statusCode >= 400 && statusCode < 600) {
-    const message = error instanceof Error ? error.message : 'Upstream error';
-    return jsonError(message, 'upstream_error', statusCode);
   }
   const message = error instanceof Error ? error.message : 'Internal error';
   const status = message.includes('too large') ? 413 : 500;

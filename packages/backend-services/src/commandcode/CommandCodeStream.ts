@@ -1,6 +1,6 @@
 import { parseLine } from '@agent-router/provider-clients/commandcode/CommandCodeEvents';
 import type { CommandCodeAccumulator } from '@agent-router/provider-clients/commandcode/CommandCodeEvents';
-import type { CommandCodeMappedError } from '@agent-router/provider-clients/commandcode/CommandCodeTypes';
+import type { CommandCodeEvent, CommandCodeMappedError } from '@agent-router/provider-clients/commandcode/CommandCodeTypes';
 import type { CommandCodeTranslator } from './CommandCodeTranslator';
 
 /**
@@ -85,15 +85,28 @@ interface StreamRelayOptions {
 
 type StreamRelayResult =
   | { ok: true; bodyStream: ReadableStream<Uint8Array>; usagePromise: Promise<UsageTotals>; initialUsage: UsageTotals }
-  | { ok: false; status: number; message: string; retryable: boolean; code: string | null };
+  | {
+      ok: false;
+      status: number;
+      message: string;
+      retryable: boolean;
+      code: string | null;
+      minVersion?: string | null;
+      docs?: string | null;
+      retryAfter?: number;
+    };
 
 function relayFailure(failure: CommandCodeMappedError | { status: number; type: string; message: string }): StreamRelayResult {
+  const mapped = failure as CommandCodeMappedError;
   return {
     ok: false,
     status: failure.status,
     message: failure.message,
     retryable: RETRYABLE_STATUSES.has(failure.status),
-    code: 'code' in failure ? (failure.code ?? null) : null,
+    code: mapped.code ?? null,
+    minVersion: mapped.minVersion ?? null,
+    docs: mapped.docs ?? null,
+    retryAfter: mapped.retryAfter,
   };
 }
 
@@ -279,5 +292,58 @@ async function relayStream(options: StreamRelayOptions): Promise<StreamRelayResu
   return { ok: true, bodyStream: stream, usagePromise, initialUsage };
 }
 
-export { DEFAULT_HEARTBEAT_MS, STREAM_IDLE_CODE, StreamIdleError, abortError, readWithIdle, relayStream, RETRYABLE_STATUSES };
+interface BufferedReadOptions {
+  upstream: Response;
+  idleMs: number;
+  signal?: AbortSignal;
+}
+
+/**
+Reads a buffered (non-streaming) NDJSON upstream body to completion under
+the same per-read idle watchdog the streaming relay uses. Throws
+StreamIdleError on silence, AbortError on client disconnect, and whatever
+transport error the stream surfaces — the caller classifies retries.
+*/
+async function readBufferedEvents(options: BufferedReadOptions): Promise<CommandCodeEvent[]> {
+  if (!options.upstream.body) return [];
+  const reader = options.upstream.body.getReader();
+  const decoder = new TextDecoder();
+  const events: CommandCodeEvent[] = [];
+  let buffer = '';
+  const drainLines = (flush: boolean): void => {
+    const lines = buffer.split('\n');
+    buffer = flush ? '' : (lines.pop() ?? '');
+    for (const line of lines) {
+      const event = parseLine(line);
+      if (event) events.push(event);
+    }
+  };
+  try {
+    for (;;) {
+      const read = await readWithIdle(reader, options.idleMs, options.signal);
+      if (read.done) break;
+      if (!read.value) continue;
+      buffer += decoder.decode(read.value, { stream: true });
+      if (buffer.includes('\n')) drainLines(false);
+    }
+    buffer += decoder.decode();
+    drainLines(true);
+    return events;
+  } catch (error) {
+    void reader.cancel().catch(() => {});
+    throw error;
+  }
+}
+
+export {
+  DEFAULT_HEARTBEAT_MS,
+  STREAM_IDLE_CODE,
+  StreamIdleError,
+  abortError,
+  isIdle,
+  readBufferedEvents,
+  readWithIdle,
+  relayStream,
+  RETRYABLE_STATUSES,
+};
 export type { StreamRelayOptions, StreamRelayResult, UsageTotals };

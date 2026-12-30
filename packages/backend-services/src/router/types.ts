@@ -54,7 +54,7 @@ interface ProxyRequest {
   */
   rawBodyText?: string;
   /**
-  Client-facing endpoint; Command Code collapses all of them to /alpha/generate.
+  Client-facing endpoint; Command Code collapses all of them to /v1/generate.
   */
   clientEndpoint?: CommandCodeEndpoint;
   clientStream?: boolean;
@@ -98,6 +98,15 @@ type AttemptOutcome =
       */
       penalizeKey?: boolean;
       code?: string | null;
+      /**
+      Upstream error classification extras surfaced to the client verbatim.
+      */
+      errorExtras?: {
+        code?: string | null;
+        minVersion?: string | null;
+        docs?: string | null;
+        retryAfter?: number;
+      };
     };
 
 export type { AttemptContext, AttemptOutcome, CodexAccessResolver, ProxyRequest, ProxySuccess, RouterServiceDeps, RouterServiceEnv };

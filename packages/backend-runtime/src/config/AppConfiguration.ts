@@ -94,6 +94,18 @@ class AppConfiguration extends BaseAppConfiguration {
     return this.commandCode.getProtocolVersion();
   }
 
+  public getCommandCodePinnedProtocolVersion(): string | null {
+    return this.commandCode.getPinnedProtocolVersion();
+  }
+
+  public getCommandCodeVersionRefreshMs(): number {
+    return this.commandCode.getVersionRefreshMs();
+  }
+
+  public getCommandCodeVersionUrl(): string {
+    return this.commandCode.getVersionUrl();
+  }
+
   public getCommandCodeDeviceProjectDir(): string {
     return this.commandCode.getDeviceProjectDir();
   }
@@ -136,6 +148,38 @@ class AppConfiguration extends BaseAppConfiguration {
 
   public getCommandCodeModelsTtlMs(): number {
     return this.commandCode.getModelsTtlMs();
+  }
+
+  public getCommandCodeNonStreamIdleMs(): number {
+    return this.commandCode.getNonStreamIdleMs();
+  }
+
+  public isCommandCodeUseProviderModelsEnabled(): boolean {
+    return this.commandCode.isUseProviderModelsEnabled();
+  }
+
+  public isCommandCodeModelsPlanFilterEnabled(): boolean {
+    return this.commandCode.isModelsPlanFilterEnabled();
+  }
+
+  public isCommandCodeWebSearchEnabled(): boolean {
+    return this.commandCode.isWebSearchEnabled();
+  }
+
+  public getCommandCodeWebSearchTimeoutMs(): number {
+    return this.commandCode.getWebSearchTimeoutMs();
+  }
+
+  public getCommandCodeUpstreamRetryMax(): number {
+    return this.commandCode.getUpstreamRetryMax();
+  }
+
+  public getCommandCodeRegionRetryMax(): number {
+    return this.commandCode.getRegionRetryMax();
+  }
+
+  public getCommandCodeUpstreamRetryBaseMs(): number {
+    return this.commandCode.getUpstreamRetryBaseMs();
   }
 
   public getProxyTimeoutMs(): number {

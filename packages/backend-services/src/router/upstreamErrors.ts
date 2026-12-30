@@ -38,4 +38,26 @@ function withStatusCode(error: unknown, statusCode: number): unknown {
   return error;
 }
 
-export { UpstreamIdleError, toUpstreamError, withStatusCode };
+interface UpstreamErrorExtras {
+  code?: string | null;
+  minVersion?: string | null;
+  docs?: string | null;
+  retryAfter?: number;
+}
+
+/**
+Attaches upstream error classification (code/minVersion/docs/retry_after)
+so `errorResponse` can surface it without widening the typed-error surface.
+*/
+function withErrorExtras(error: unknown, extras: UpstreamErrorExtras | undefined): unknown {
+  if (!extras) return error;
+  const target = error as Record<string, unknown>;
+  if (extras.code) target.upstreamCode = extras.code;
+  if (extras.minVersion) target.upstreamMinVersion = extras.minVersion;
+  if (extras.docs) target.upstreamDocs = extras.docs;
+  if (typeof extras.retryAfter === 'number') target.retryAfter = extras.retryAfter;
+  return error;
+}
+
+export { UpstreamIdleError, toUpstreamError, withErrorExtras, withStatusCode };
+export type { UpstreamErrorExtras };

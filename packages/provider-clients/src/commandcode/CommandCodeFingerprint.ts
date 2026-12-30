@@ -10,26 +10,29 @@ const FP_SALT = 'command-code:device-fingerprint:v1';
 
 interface CpuProfile {
   model: string;
+  cores: number;
   threads: number;
 }
 
-// cpuCount is the logical processor count (`os.cpus().length`), not cores.
+// cpuCount sent on the wire is the logical processor count
+// (`os.cpus().length`), not physical cores; `cores` only feeds the
+// deterministic pick label, matching the upstream proxy exactly.
 const FINGERPRINT_CPUS: readonly CpuProfile[] = [
-  { model: '12th Gen Intel(R) Core(TM) i7-12650H', threads: 16 },
-  { model: '12th Gen Intel(R) Core(TM) i5-12400F', threads: 12 },
-  { model: '12th Gen Intel(R) Core(TM) i9-12900K', threads: 24 },
-  { model: '13th Gen Intel(R) Core(TM) i7-13700K', threads: 24 },
-  { model: '13th Gen Intel(R) Core(TM) i5-13600K', threads: 20 },
-  { model: '13th Gen Intel(R) Core(TM) i9-13900K', threads: 32 },
-  { model: 'Intel(R) Core(TM) Ultra 7 155H', threads: 22 },
-  { model: 'Intel(R) Core(TM) Ultra 9 285H', threads: 16 },
-  { model: 'Intel(R) Core(TM) i9-14900K', threads: 32 },
-  { model: 'Intel(R) Core(TM) i7-14700K', threads: 28 },
-  { model: 'AMD Ryzen 7 7800X3D', threads: 16 },
-  { model: 'AMD Ryzen 9 7950X', threads: 32 },
-  { model: 'AMD Ryzen 5 7600', threads: 12 },
-  { model: 'AMD Ryzen 9 7900X', threads: 24 },
-  { model: 'AMD Ryzen 7 5800X3D', threads: 16 },
+  { model: '12th Gen Intel(R) Core(TM) i7-12650H', cores: 10, threads: 16 },
+  { model: '12th Gen Intel(R) Core(TM) i5-12400F', cores: 6, threads: 12 },
+  { model: '12th Gen Intel(R) Core(TM) i9-12900K', cores: 16, threads: 24 },
+  { model: '13th Gen Intel(R) Core(TM) i7-13700K', cores: 16, threads: 24 },
+  { model: '13th Gen Intel(R) Core(TM) i5-13600K', cores: 14, threads: 20 },
+  { model: '13th Gen Intel(R) Core(TM) i9-13900K', cores: 24, threads: 32 },
+  { model: 'Intel(R) Core(TM) Ultra 7 155H', cores: 16, threads: 22 },
+  { model: 'Intel(R) Core(TM) Ultra 9 285H', cores: 16, threads: 16 },
+  { model: 'Intel(R) Core(TM) i9-14900K', cores: 24, threads: 32 },
+  { model: 'Intel(R) Core(TM) i7-14700K', cores: 20, threads: 28 },
+  { model: 'AMD Ryzen 7 7800X3D', cores: 8, threads: 16 },
+  { model: 'AMD Ryzen 9 7950X', cores: 16, threads: 32 },
+  { model: 'AMD Ryzen 5 7600', cores: 6, threads: 12 },
+  { model: 'AMD Ryzen 9 7900X', cores: 12, threads: 24 },
+  { model: 'AMD Ryzen 7 5800X3D', cores: 8, threads: 16 },
 ];
 const FINGERPRINT_MEMS = [8, 16, 24, 32, 48, 64] as const;
 const FINGERPRINT_TZS = [
@@ -125,7 +128,7 @@ async function pickIndex(secret: string, salt: string, field: string, count: num
 async function generateFingerprint(secret: string, salt = ''): Promise<DeviceFingerprint> {
   const cpuIndex = await pickIndex(secret, salt, 'cpu', FINGERPRINT_CPUS.length, (index) => {
     const cpu = FINGERPRINT_CPUS[index];
-    return `${cpu.model}|${cpu.threads}`;
+    return `${cpu.model}|${cpu.cores}`;
   });
   const cpu = FINGERPRINT_CPUS[cpuIndex];
   const memGiB =
@@ -191,5 +194,91 @@ async function generateFingerprint(secret: string, salt = ''): Promise<DeviceFin
   };
 }
 
-export { DEVICE_PROFILE, FINGERPRINT_CPUS, generateFingerprint, sha256Bytes, toHex };
+const SHA256_K = [
+  0x42_8a_2f_98, 0x71_37_44_91, 0xb5_c0_fb_cf, 0xe9_b5_db_a5, 0x39_56_c2_5b, 0x59_f1_11_f1, 0x92_3f_82_a4, 0xab_1c_5e_d5, 0xd8_07_aa_98,
+  0x12_83_5b_01, 0x24_31_85_be, 0x55_0c_7d_c3, 0x72_be_5d_74, 0x80_de_b1_fe, 0x9b_dc_06_a7, 0xc1_9b_f1_74, 0xe4_9b_69_c1, 0xef_be_47_86,
+  0x0f_c1_9d_c6, 0x24_0c_a1_cc, 0x2d_e9_2c_6f, 0x4a_74_84_aa, 0x5c_b0_a9_dc, 0x76_f9_88_da, 0x98_3e_51_52, 0xa8_31_c6_6d, 0xb0_03_27_c8,
+  0xbf_59_7f_c7, 0xc6_e0_0b_f3, 0xd5_a7_91_47, 0x06_ca_63_51, 0x14_29_29_67, 0x27_b7_0a_85, 0x2e_1b_21_38, 0x4d_2c_6d_fc, 0x53_38_0d_13,
+  0x65_0a_73_54, 0x76_6a_0a_bb, 0x81_c2_c9_2e, 0x92_72_2c_85, 0xa2_bf_e8_a1, 0xa8_1a_66_4b, 0xc2_4b_8b_70, 0xc7_6c_51_a3, 0xd1_92_e8_19,
+  0xd6_99_06_24, 0xf4_0e_35_85, 0x10_6a_a0_70, 0x19_a4_c1_16, 0x1e_37_6c_08, 0x27_48_77_4c, 0x34_b0_bc_b5, 0x39_1c_0c_b3, 0x4e_d8_aa_4a,
+  0x5b_9c_ca_4f, 0x68_2e_6f_f3, 0x74_8f_82_ee, 0x78_a5_63_6f, 0x84_c8_78_14, 0x8c_c7_02_08, 0x90_be_ff_fa, 0xa4_50_6c_eb, 0xbe_f9_a3_f7,
+  0xc6_71_78_f2,
+];
+
+/**
+Synchronous SHA-256 for the few call sites that cannot await
+`crypto.subtle` (the Anthropic translator's thinking-signature minting is
+synchronous by design). Byte-identical to the async helper above.
+*/
+function sha256SyncBytes(value: string): Uint8Array {
+  const input = new TextEncoder().encode(value);
+  const bitLength = input.length * 8;
+  const paddedLength = ((input.length + 9 + 63) >> 6) << 6 || 64;
+  const padded = new Uint8Array(paddedLength);
+  padded.set(input);
+  padded[input.length] = 0x80;
+  const view = new DataView(padded.buffer);
+  view.setUint32(paddedLength - 4, bitLength >>> 0);
+  view.setUint32(paddedLength - 8, Math.floor(bitLength / 0x1_00_00_00_00));
+  const rightRotate = (x: number, n: number): number => (x >>> n) | (x << (32 - n));
+  let h0 = 0x6a_09_e6_67,
+    h1 = 0xbb_67_ae_85,
+    h2 = 0x3c_6e_f3_72,
+    h3 = 0xa5_4f_f5_3a;
+  let h4 = 0x51_0e_52_7f,
+    h5 = 0x9b_05_68_8c,
+    h6 = 0x1f_83_d9_ab,
+    h7 = 0x5b_e0_cd_19;
+  const w: number[] = [];
+  for (let block = 0; block < paddedLength; block += 64) {
+    for (let i = 0; i < 16; i += 1) w[i] = view.getUint32(block + i * 4);
+    for (let i = 16; i < 64; i += 1) {
+      const s0 = rightRotate(w[i - 15], 7) ^ rightRotate(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rightRotate(w[i - 2], 17) ^ rightRotate(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = Math.trunc(w[i - 16] + s0 + w[i - 7] + s1);
+    }
+    let [a, b, c, d, e, f, g, h] = [h0, h1, h2, h3, h4, h5, h6, h7];
+    for (let i = 0; i < 64; i += 1) {
+      const s1 = rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = Math.trunc(h + s1 + ch + SHA256_K[i] + w[i]);
+      const s0 = rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = Math.trunc(s0 + maj);
+      h = g;
+      g = f;
+      f = e;
+      e = Math.trunc(d + temp1);
+      d = c;
+      c = b;
+      b = a;
+      a = Math.trunc(temp1 + temp2);
+    }
+    h0 = Math.trunc(h0 + a);
+    h1 = Math.trunc(h1 + b);
+    h2 = Math.trunc(h2 + c);
+    h3 = Math.trunc(h3 + d);
+    h4 = Math.trunc(h4 + e);
+    h5 = Math.trunc(h5 + f);
+    h6 = Math.trunc(h6 + g);
+    h7 = Math.trunc(h7 + h);
+  }
+  const out = new Uint8Array(32);
+  const outView = new DataView(out.buffer);
+  [h0, h1, h2, h3, h4, h5, h6, h7].forEach((word, index) => {
+    outView.setUint32(index * 4, word >>> 0);
+  });
+  return out;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const chunk = 0x80_00;
+  for (let index = 0; index < bytes.length; index += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + chunk));
+  }
+  return btoa(binary);
+}
+
+export { DEVICE_PROFILE, FINGERPRINT_CPUS, bytesToBase64, generateFingerprint, sha256Bytes, sha256SyncBytes, toHex };
 export type { DeviceFingerprint, FingerprintComponents };

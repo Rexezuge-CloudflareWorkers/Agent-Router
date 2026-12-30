@@ -33,14 +33,20 @@ function inferKind(model: unknown): ProviderKind | null {
 }
 
 /**
-Native provider search is not supported by Command Code (its converters
-drop those fields), so those keys are excluded before failover. A missing
-settings token in a test container simply leaves the filter empty.
+Native provider search excludes Command Code unless CC-native web search
+is enabled (the service then executes the server tool itself). A missing
+settings/config token in a test container simply leaves the filter empty.
 */
 async function nativeSearchExclusions(scope: Container, userEmail: string): Promise<ReadonlySet<ProviderKind>> {
   try {
     const settings = await scope.get(Tokens.WebSearchSettingsService).getSettings(userEmail);
-    return settings.mode === 'native' ? new Set<ProviderKind>(['COMMAND_CODE']) : new Set<ProviderKind>();
+    if (settings.mode !== 'native') return new Set<ProviderKind>();
+    try {
+      if (scope.get(Tokens.AppConfig).isCommandCodeWebSearchEnabled()) return new Set<ProviderKind>();
+    } catch {
+      // No config token: keep the exclusion.
+    }
+    return new Set<ProviderKind>(['COMMAND_CODE']);
   } catch {
     return new Set<ProviderKind>();
   }

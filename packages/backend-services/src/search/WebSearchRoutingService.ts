@@ -25,6 +25,9 @@ interface WebSearchRoutingDeps {
   router: RouterService;
   keyPool: SearchKeyPoolService;
   searchClient?: WebSearchClient;
+  /** When present and CC-native web search is enabled, native mode on
+  Command Code providers delegates to the CC search loop in the router. */
+  commandCodeWebSearchEnabled?: () => boolean;
 }
 
 interface SearchOutcome {
@@ -49,14 +52,19 @@ class WebSearchRoutingService {
     this.router = deps.router;
     this.keyPool = deps.keyPool;
     this.searchClient = deps.searchClient ?? new WebSearchClient();
+    this.commandCodeWebSearchEnabled = deps.commandCodeWebSearchEnabled;
   }
+
+  private readonly commandCodeWebSearchEnabled?: () => boolean;
 
   public async proxy(request: ProxyRequest, endpoint: SearchEndpoint): Promise<ProxySuccess> {
     const settings = await this.settings.getSettings(request.userEmail);
     if (settings.mode === 'native') {
-      if (request.providerKind === 'COMMAND_CODE') {
+      if (request.providerKind === 'COMMAND_CODE' && this.commandCodeWebSearchEnabled?.() !== true) {
         throw new BadRequestError('Native web search is not available on Command Code; add an OpenAI, Anthropic or Gemini provider.');
       }
+      // With CC-native web search enabled, CommandCodeService runs the
+      // /v1/web-search loop itself; other providers execute natively upstream.
       return this.router.proxy(request);
     }
 
