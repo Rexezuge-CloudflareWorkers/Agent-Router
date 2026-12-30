@@ -1,1 +1,5 @@
-[{ "file": "packages/backend-services/src/search/stream.ts", "lines": 545 }]
+[
+  { "file": "packages/backend-services/src/search/stream.ts", "lines": 545 },
+  { "file": "packages/backend-services/src/commandcode/CommandCodeSearchLoop.ts", "lines": 635 },
+  { "file": "packages/backend-services/src/commandcode/CommandCodeService.ts", "lines": 623 }
+]

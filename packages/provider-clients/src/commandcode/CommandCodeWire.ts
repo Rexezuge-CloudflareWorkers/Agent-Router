@@ -224,6 +224,7 @@ function buildCommandCodeEnvelope(chatBody: unknown, options: WireOptions): Reco
     for (const key of ['config', 'memory', 'taste', 'skills', 'permissionMode']) ordered[key] = envelope[key];
     ordered.threadId = options.sessionId;
     ordered.mode = envelope.mode;
+    if ('promptCache' in envelope) ordered.promptCache = envelope.promptCache;
     ordered.params = envelope.params;
     return ordered;
   }
@@ -243,9 +244,11 @@ async function deriveSessionId(secret: string, envelope: Record<string, unknown>
     }
   }
   // SHA-1 is used only to derive a stable pseudo-random session UUID, not for
-  // any security-sensitive purpose.
+  // any security-sensitive purpose. The upstream hashes incrementally with a
+  // '\0' after every part (including the last), so join + trailing separator
+  // reproduces its UUIDs exactly.
   // eslint-disable-next-line sonarjs/hashing
-  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(parts.join('\0')));
+  const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(`${parts.join('\0')}\0`));
   const bytes = new Uint8Array(digest).subarray(0, 16);
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
@@ -278,6 +281,7 @@ function buildCommandCodeHeaders(input: {
     'user-agent': 'cli',
     'x-command-code-version': input.protocolVersion,
     'x-cli-environment': 'production',
+    'x-cli-surface': 'cli',
     'x-project-slug': slugifyProjectPath(input.projectDir),
     'x-taste-learning': 'false',
     'x-session-id': input.sessionId,
@@ -288,9 +292,29 @@ function buildCommandCodeHeaders(input: {
   return headers;
 }
 
+/**
+Headers for the fingerprint/lifecycle pre-requests. The CLI uses the same
+minimal table for init calls (no project slug, session id or traceparent);
+sending the generate header set here would be an observable fingerprint of
+its own, so init requests keep their own shape.
+*/
+function buildCommandCodeInitHeaders(input: { secret: string; protocolVersion: string; zdr: boolean }): Record<string, string> {
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    'user-agent': 'cli',
+    'x-command-code-version': input.protocolVersion,
+    'x-cli-environment': 'production',
+    'x-cli-surface': 'cli',
+    authorization: `Bearer ${input.secret}`,
+  };
+  if (input.zdr) headers['x-cmd-zdr'] = '1';
+  return headers;
+}
+
 export {
   buildCommandCodeEnvelope,
   buildCommandCodeHeaders,
+  buildCommandCodeInitHeaders,
   buildTools,
   deriveSessionId,
   isWireUuid,

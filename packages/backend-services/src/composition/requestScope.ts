@@ -176,6 +176,7 @@ function createRequestScope(env: RequestScopeEnv): Container {
         settings: scope.get(Tokens.WebSearchSettingsService),
         router: scope.get(Tokens.RouterService),
         keyPool: scope.get(Tokens.SearchKeyPoolService),
+        commandCodeWebSearchEnabled: () => config.isCommandCodeWebSearchEnabled(),
       }),
   );
   scope.bind(Tokens.UsageService, () => new UsageService(env as never, { usageDAO }));

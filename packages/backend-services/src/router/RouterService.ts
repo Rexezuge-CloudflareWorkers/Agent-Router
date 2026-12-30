@@ -15,7 +15,7 @@ import {
 import type { ParsedUsage, UpstreamCall } from '@agent-router/provider-clients/upstream';
 import { isCapExceeded, isOAuthKey, isOAuthUsable, recordKeyFailure } from './keyHealth';
 import { recordFailedUsage, recordSuccessfulUsage } from './usageRecorder';
-import { toUpstreamError, UpstreamIdleError, withStatusCode } from './upstreamErrors';
+import { toUpstreamError, UpstreamIdleError, withErrorExtras, withStatusCode } from './upstreamErrors';
 import type { AttemptContext, AttemptOutcome, ProxyRequest, ProxySuccess, RouterServiceDeps, RouterServiceEnv } from './types';
 
 class RouterService {
@@ -131,8 +131,15 @@ class RouterService {
         message: response.message,
         accountRouted: false,
         // Idle is a slow upstream, not a dead key: don't cool or disable it.
-        penalizeKey: response.code !== 'STREAM_IDLE_TIMEOUT',
+        // Region-restricted 403s are egress roulette, likewise not the key's fault.
+        penalizeKey: response.code !== 'STREAM_IDLE_TIMEOUT' && response.code !== 'region_restricted',
         code: response.code,
+        errorExtras: {
+          code: response.code,
+          minVersion: response.minVersion ?? null,
+          docs: response.docs ?? null,
+          retryAfter: response.retryAfter,
+        },
       };
     }
     const success = response.result;
@@ -308,9 +315,12 @@ class RouterService {
           continue;
         }
         // Non-retryable 4xx/5xx: surface upstream message, no failover.
-        throw withStatusCode(
-          toUpstreamError(req.providerKind, outcome.status, outcome.message, lastError, outcome.accountRouted),
-          outcome.status,
+        throw withErrorExtras(
+          withStatusCode(
+            toUpstreamError(req.providerKind, outcome.status, outcome.message, lastError, outcome.accountRouted),
+            outcome.status,
+          ),
+          outcome.errorExtras,
         );
       } catch (error) {
         if (error instanceof BadRequestError && (error as { statusCode?: number }).statusCode) throw error;
